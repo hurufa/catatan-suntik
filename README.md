@@ -15,6 +15,12 @@ Alamat aplikasi: https://hurufa.github.io/catatan-suntik/
 
 Petunjuk yang sama ada di halaman pertama dan di Pengaturan.
 
+## Jam suntik
+
+Jam suntikan pertama menjadi jam suntik, dan suntikan berikutnya boleh 1 jam sebelum atau sesudahnya. Jika dokter mengubahnya, ketuk "Ubah jam suntik" di Pengaturan. Jam baru berlaku mulai tanggal yang diisi, jadi catatan lama tetap dinilai dengan jam lama.
+
+Aplikasi bertanya dulu jika jamnya di luar rentang itu, atau jika jam suntik bukan malam hari (18.00 sampai 04.00). Catatan tetap bisa disimpan, lalu ditandai di Riwayat dan di ringkasan untuk dokter.
+
 ## Mode gelap
 
 Aplikasi mengikuti pengaturan HP. Tombol di kanan atas menggantinya, dan pilihannya diingat di HP itu.

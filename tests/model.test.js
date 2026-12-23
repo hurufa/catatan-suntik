@@ -7,6 +7,7 @@ import {
   SITES, addDays, dayStatus, deleteInjection, doseOn, emptyData, endPause, injectionsOn, lastUsedBySite,
   localDate, localTime, mustAskDay, parseDecimal, removeDose, removePause, saveInjection,
   setDose, setPause, startOf, validateInjection,
+  isNight, outsideWindow, removeTime, setTime, timeOn, timesOf, windowOf,
 } from '../js/model.js'
 
 const now = new Date(2026, 11, 23, 19, 30)
@@ -254,4 +255,79 @@ test('ending a pause closes it as of yesterday, or removes it if it began today'
   assert.deepEqual(endPause(longer, TODAY).settings.pauses, [{ from: '2026-12-21', to: '2026-12-22', reason: 'x' }])
   assert.deepEqual(endPause(setPause(base, { from: TODAY, to: null, reason: '' }), TODAY).settings.pauses, [])
   assert.deepEqual(endPause(base, TODAY).settings.pauses, [])
+})
+
+// ---------- time of the injection ----------
+
+const at = (data, forDate, time, date = forDate) => saveInjection(data, { ...ok, forDate, date, time }, now)
+const last = (data) => data.records.at(-1)
+
+test('the usual time comes from the first injection, whatever the order of entry', () => {
+  assert.equal(timeOn(base, TODAY), null)
+  let data = at(at(base, '2026-12-22', '20:50'), '2026-12-21', '20:00')
+  assert.equal(timeOn(data, TODAY), '20:00')
+  assert.equal(timeOn(data, '2026-12-20'), null)
+  data = saveInjection(data, { forDate: '2026-12-20', status: 'skipped' }, now)
+  assert.deepEqual(timesOf(data), [{ from: '2026-12-21', time: '20:00', reason: '', first: true }])
+})
+
+test('one hour either side is allowed, both ends included', () => {
+  const data = at(base, '2026-12-21', '20:00')
+  assert.deepEqual(windowOf('20:00'), { from: '19:00', to: '21:00' })
+  for (const [time, outside] of [['18:59', true], ['19:00', false], ['20:00', false], ['21:00', false], ['21:01', true], ['08:00', true]]) {
+    assert.equal(outsideWindow(data, last(at(data, '2026-12-22', time))), outside, time)
+  }
+  // The window does not move along with the day before.
+  assert.equal(outsideWindow(data, last(at(at(data, '2026-12-22', '21:00'), TODAY, '21:30'))), true)
+  assert.equal(outsideWindow(data, { status: 'skipped', forDate: TODAY }), false)
+})
+
+test('a window can cross midnight, and a day late is still outside', () => {
+  assert.deepEqual(windowOf('23:30'), { from: '22:30', to: '00:30' })
+  const late = at(base, '2026-12-21', '23:30')
+  assert.equal(outsideWindow(late, last(at(late, '2026-12-22', '00:30', TODAY))), false)
+  assert.equal(outsideWindow(late, last(at(late, '2026-12-22', '00:31', TODAY))), true)
+  assert.equal(outsideWindow(late, last(at(late, '2026-12-22', '00:15'))), true)
+  assert.equal(outsideWindow(late, last(at(late, '2026-12-22', '23:30', TODAY))), true)
+  const early = at(base, '2026-12-21', '00:20', '2026-12-22')
+  assert.equal(outsideWindow(early, last(at(early, '2026-12-22', '23:20'))), false)
+  assert.equal(outsideWindow(early, last(at(early, '2026-12-22', '01:20', TODAY))), false)
+  assert.equal(outsideWindow(early, last(at(early, '2026-12-22', '22:00'))), true)
+})
+
+test('a new usual time applies from its date and leaves earlier days alone', () => {
+  let data = setTime(at(base, '2026-12-21', '20:00'), { from: TODAY, time: '22:00', reason: 'dokter' })
+  assert.equal(timeOn(data, '2026-12-22'), '20:00')
+  assert.equal(timeOn(data, TODAY), '22:00')
+  assert.equal(outsideWindow(data, last(at(data, '2026-12-22', '20:30'))), false)
+  assert.equal(outsideWindow(data, last(at(data, TODAY, '20:30'))), true)
+  data = setTime(data, { from: '2026-12-21', time: '19:00', reason: '' })
+  assert.deepEqual(timesOf(data).map((x) => x.time), ['19:00', '22:00']) // the set time replaces the first injection's
+  assert.equal(timeOn(removeTime(removeTime(data, TODAY), '2026-12-21'), TODAY), '20:00')
+})
+
+test('night runs from 18:00 to 04:00', () => {
+  assert.deepEqual(['17:59', '18:00', '23:59', '00:00', '04:00', '04:01', '12:00'].map(isNight), [false, true, true, true, true, false, false])
+})
+
+test('data from before usual times opens unchanged, and bad usual times are refused', () => {
+  const old = at(base, '2026-12-21', '20:00')
+  const { times, ...settings } = old.settings
+  assert.deepEqual(times, [])
+  const result = parseImport(JSON.stringify({ ...old, settings }))
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.data, old)
+  const entry = { from: TODAY, time: '20:00', reason: '' }
+  for (const wrong of [{ time: '25:00' }, { from: 'x' }, { reason: null }]) {
+    assert.equal(parseImport(JSON.stringify({ ...old, settings: { ...settings, times: [{ ...entry, ...wrong }] } })).ok, false)
+  }
+  for (const list of [[entry, entry], null, 'x']) assert.equal(parseImport(JSON.stringify({ ...old, settings: { ...settings, times: list } })).ok, false)
+})
+
+test('the summary lists usual times and counts injections outside them', () => {
+  let data = at(at(at(base, '2026-12-21', '20:00'), '2026-12-22', '21:30'), TODAY, '19:10')
+  data = setTime(data, { from: TODAY, time: '19:00', reason: '' })
+  const s = summary(data, '2026-12-22', TODAY, TODAY)
+  assert.equal(s.outside, 1)
+  assert.deepEqual(s.times.map((x) => x.time), ['20:00', '19:00'])
 })

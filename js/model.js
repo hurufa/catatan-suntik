@@ -6,6 +6,9 @@ export const SITES = ['thigh', 'abdomen', 'buttock', 'arm'].flatMap((s) => [`${s
 export const PROBLEMS = ['leak', 'incomplete', 'bruise', 'other']
 export const UNITS = ['mg', 'IU']
 const LATE_UNTIL = '04:00' // before this time an injection may belong to yesterday
+const NIGHT_FROM = '18:00' // night runs from here to LATE_UNTIL
+const ALLOWED = 60 // minutes before or after the usual time
+const DAY = 1440
 
 // ---------- dates and numbers ----------
 
@@ -34,7 +37,7 @@ export const emptyData = () => ({
   app: 'catatan-suntik',
   version: 1,
   exportedAt: null,
-  settings: { childName: '', birthDate: null, startDate: null, doses: [], pauses: [], lastBackupAt: null },
+  settings: { childName: '', birthDate: null, startDate: null, doses: [], times: [], pauses: [], lastBackupAt: null },
   records: [],
   measurements: [],
 })
@@ -152,6 +155,41 @@ export function lastUsedBySite(data) {
   return last
 }
 
+// ---------- time of the injection ----------
+
+export const setTime = (data, entry) =>
+  withSettings(data, { times: [...without(data.settings.times, entry.from), entry].sort(byFrom) })
+export const removeTime = (data, from) => withSettings(data, { times: without(data.settings.times, from) })
+
+const moment = (r) => `${r.forDate} ${r.date} ${r.time}`
+export const firstInjection = (data) =>
+  data.records.filter((r) => r.status === 'given').sort((a, b) => moment(a).localeCompare(moment(b)))[0] ?? null
+
+// The usual times by date. The first injection sets the first one, unless a time was set for that day or earlier.
+export function timesOf(data) {
+  const { times } = data.settings
+  const first = firstInjection(data)
+  if (!first || (times[0] && times[0].from <= first.forDate)) return times
+  return [{ from: first.forDate, time: first.time, reason: '', first: true }, ...times]
+}
+
+export const timeOn = (data, date) => timesOf(data).filter((x) => x.from <= date).at(-1)?.time ?? null
+
+const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+const fromMinutes = (n) => `${two(Math.floor(((n + DAY) % DAY) / 60))}:${two((n + DAY) % 60)}`
+export const windowOf = (time) => ({ from: fromMinutes(minutes(time) - ALLOWED), to: fromMinutes(minutes(time) + ALLOWED) })
+export const isNight = (time) => time >= NIGHT_FROM || time <= LATE_UNTIL
+
+// Compared in minutes from the start of the day the injection is for, so a window can cross midnight.
+export function outsideWindow(data, record) {
+  const usual = record.status === 'given' ? timeOn(data, record.forDate) : null
+  if (!usual) return false
+  const given = minutes(record.time) + (record.date === record.forDate ? 0 : DAY)
+  // A usual time after midnight may be filed under either day.
+  const allowed = usual < LATE_UNTIL ? [minutes(usual), minutes(usual) + DAY] : [minutes(usual)]
+  return !allowed.some((time) => Math.abs(given - time) <= ALLOWED)
+}
+
 // ---------- height and weight ----------
 
 export function validateMeasurement(input, now) {
@@ -210,11 +248,14 @@ export function summary(data, from, to, today) {
   const records = currentRecords(data)
     .filter((r) => inside(r.forDate))
     .sort((a, b) => `${a.forDate}${a.time ?? ''}`.localeCompare(`${b.forDate}${b.time ?? ''}`))
-  const inForce = data.settings.doses.filter((d) => d.from <= from).slice(-1)
+  // The entry in force on the first day, and the changes after it.
+  const inPeriod = (list) => [...list.filter((x) => x.from <= from).slice(-1), ...list.filter((x) => from < x.from && x.from <= to)]
   return {
     ...count,
     withProblems: records.filter((r) => r.problems.length).length,
-    doses: [...inForce, ...data.settings.doses.filter((d) => from < d.from && d.from <= to)],
+    outside: records.filter((r) => outsideWindow(data, r)).length,
+    doses: inPeriod(data.settings.doses),
+    times: inPeriod(timesOf(data)),
     records,
     measurements: sortedMeasurements(data).filter((m) => inside(m.date)),
   }
@@ -242,6 +283,8 @@ function hasGoodContent(d) {
   return isText(s.childName) && orNull(isDate)(s.birthDate) && orNull(isDate)(s.startDate) && orNull(isStamp)(s.lastBackupAt)
     && s.doses.every((x) => isDate(x.from) && isPositive(x.dose) && UNITS.includes(x.unit) && isText(x.reason))
     && new Set(s.doses.map((x) => x.from)).size === s.doses.length
+    && s.times.every((x) => isDate(x.from) && isTime(x.time) && isText(x.reason))
+    && new Set(s.times.map((x) => x.from)).size === s.times.length
     && s.pauses.every((p) => isDate(p.from) && orNull(isDate)(p.to) && isText(p.reason)) && pauses.length === s.pauses.length
     && uniqueIds(d.records) && uniqueIds(d.measurements)
     && entries.every((x) => isText(x.note) && isStamp(x.updatedAt))
@@ -256,7 +299,11 @@ export function parseImport(text) {
   if (data?.app !== 'catatan-suntik') return fail('app')
   if (data.version !== 1) return fail('version')
   // A missing list or a wrong type makes the checks throw, which also means bad content.
-  try { return hasGoodContent(data) ? { ok: true, data } : fail('content') } catch { return fail('content') }
+  // Files from before usual times existed have no times.
+  try {
+    if (data.settings.times === undefined) data.settings.times = []
+    return hasGoodContent(data) ? { ok: true, data } : fail('content')
+  } catch { return fail('content') }
 }
 
 const BACKUP_DAYS = 14

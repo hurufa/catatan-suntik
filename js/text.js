@@ -2,6 +2,7 @@
 // Run: imported by the screens in js/.
 
 import { lang, t } from './lang.js'
+import { outsideWindow, timeOn, windowOf } from './model.js'
 
 export const siteText = (site) => ({
   'thigh-left': t('paha kiri'), 'thigh-right': t('paha kanan'),
@@ -37,6 +38,15 @@ export const injectionText = (r) => `${clock(r.time)}, ${doseText(r)}, ${r.site 
 export const problemText = (r) => r.problems.map(problemLabel).join(', ')
 export const measureText = (m) => [m.heightCm && `${number(m.heightCm)} cm`, m.weightKg && `${number(m.weightKg)} kg`].filter(Boolean).join(', ')
 export const ageText = (age) => (age ? t('{years} th {months} bln', age) : '')
+
+// '20:00' gives '19.00 sampai 21.00', the times that are still allowed.
+export const windowText = (time) => {
+  const { from, to } = windowOf(time)
+  return t('{from} sampai {to}', { from: clock(from), to: clock(to) })
+}
+export const outsideText = (data, r) => outsideWindow(data, r) && t('Di luar jam suntik ({window})', { window: windowText(timeOn(data, r.forDate)) })
+// Night is from 18:00 to 04:00, set in js/model.js.
+export const nightText = (time) => t('Suntikan harus malam hari, {from} sampai {to}. Jam yang diisi {time}.', { from: clock('18:00'), to: clock('04:00'), time: clock(time) })
 
 export const doseError = () => t('Isi dosis dengan angka lebih dari 0, misalnya 0,8.')
 export const heightError = () => t('Isi tinggi dengan angka lebih dari 0, misalnya 110,5.')

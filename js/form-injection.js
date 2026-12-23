@@ -3,11 +3,11 @@
 import { t } from './lang.js'
 import {
   addDays, deleteInjection, doseOn, injectionsOn, isDate, lastUsedBySite, localDate, localTime,
-  mustAskDay, parseDecimal, PROBLEMS, saveInjection, SITES, UNITS, validateInjection,
+  firstInjection, isNight, mustAskDay, outsideWindow, parseDecimal, PROBLEMS, saveInjection, SITES, timeOn, UNITS, validateInjection,
 } from './model.js'
 import { dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
-import { capital, dayMonth, doseError, injectionText, number, problemLabel, shortDate, siteText } from './text.js'
+import { capital, clock, dayMonth, doseError, injectionText, nightText, number, problemLabel, shortDate, siteText, windowText } from './text.js'
 
 // A group of radio buttons or checkboxes with a title and room for an error. Radio groups always need an answer.
 function choices(title, type, name, options, className = '') {
@@ -42,6 +42,24 @@ const removeAction = (ctx, record, title, failed) => record.id && {
     const yes = await confirmDialog({ title, text: t('Catatan yang dihapus tidak bisa dikembalikan.'), confirm: t('Hapus catatan'), danger: true })
     return yes && ctx.update((data) => deleteInjection(data, record.id), failed)
   },
+}
+
+// Asks before saving a time outside the window, or a first injection that is not at night.
+// The true time can always be saved. An edit that leaves the time alone does not ask again.
+async function timeAccepted(ctx, record, input) {
+  if (record.id && ['forDate', 'date', 'time'].every((key) => record[key] === input[key])) return true
+  const id = record.id ?? 'new'
+  const next = saveInjection(ctx.data, { ...input, id }, ctx.now())
+  const confirm = t('Tetap simpan')
+  if (outsideWindow(next, { ...input, id })) {
+    return confirmDialog({
+      title: t('Di luar jam suntik'), confirm,
+      text: t('Jam yang diisi {time}. Yang boleh {window}. Simpan jika memang jam itu suntikannya.', { time: clock(input.time), window: windowText(timeOn(next, input.forDate)) }),
+    })
+  }
+  const setsTime = firstInjection(next).id === id && timeOn(next, input.forDate) === input.time
+  if (setsTime && !isNight(input.time)) return confirmDialog({ title: t('Bukan malam hari'), text: nightText(input.time), confirm })
+  return true
 }
 
 // record: a saved record to edit, { forDate } to fill in a past day, or nothing for a new one now.
@@ -81,6 +99,10 @@ export function openInjectionForm(ctx, record = {}) {
     amount.input.value = usual.dose === null ? '' : number(usual.dose)
     unit.input.value = usual.unit
   }
+  function showWindow() {
+    const usual = timeOn(ctx.data, day ?? date.input.value)
+    time.querySelector('.help').textContent = usual ? t('Boleh {window}.', { window: windowText(usual) }) : ''
+  }
   function drawDays() {
     const given = date.input.value
     if (!isDate(given)) return
@@ -95,9 +117,10 @@ export function openInjectionForm(ctx, record = {}) {
       note: value >= addDays(today, -1) ? dayMonth(value) : null,
     })), 'two')
     dayGroup.choose([day])
-    dayGroup.addEventListener('change', () => { [day] = dayGroup.values(); picked = true; followDay() })
+    dayGroup.addEventListener('change', () => { [day] = dayGroup.values(); picked = true; followDay(); showWindow() })
     dayBox.replaceChildren(dayGroup)
     followDay()
+    showWindow()
   }
   date.input.addEventListener('change', drawDays)
   time.input.addEventListener('change', drawDays)
@@ -125,6 +148,7 @@ export function openInjectionForm(ctx, record = {}) {
       text: t('Tercatat: {injection}. Simpan suntikan kedua?', { injection: injectionText(other) }),
       confirm: t('Tetap simpan'), danger: true,
     })) return false
+    if (!await timeAccepted(ctx, record, input)) return false
     return store(ctx, record, input, failed, t('Suntikan tercatat'))
   }
 

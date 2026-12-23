@@ -1,12 +1,12 @@
 // Purpose: the Hari ini screen: today's status, the button to record an injection, and reminders to act on.
 // Run: imported by js/app.js.
 import { t } from './lang.js'
-import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, needsBackup, pauseOn } from './model.js'
+import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, needsBackup, pauseOn, timeOn } from './model.js'
 import { downloadBackup } from './backup.js'
 import { button, h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { banner, toast } from './popups.js'
-import { capital, dayMonth, doseText, injectionText, longDate, plainDate, problemText, shortDate } from './text.js'
+import { capital, clock, dayMonth, doseText, injectionText, longDate, outsideText, plainDate, problemText, shortDate, windowText } from './text.js'
 
 let backupLater = false // "Nanti" hides the suggestion until the app is opened again
 
@@ -16,11 +16,12 @@ function statusCard(ctx, today) {
   const record = button(t('Catat suntikan'), () => openInjectionForm(ctx), 'primary')
   const skip = button(t('Lewati hari ini'), () => openSkipForm(ctx, { forDate: today }))
   const pause = pauseOn(data, today)
+  const time = timeOn(data, today)
   const view = {
-    due: () => [t('Belum disuntik'), [], [record, skip]],
+    due: () => [t('Belum disuntik'), [time && t('Jam suntik {time}, boleh {window}', { time: clock(time), window: windowText(time) })], [record, skip]],
     none: () => [t('Mulai {date}', { date: longDate(data.settings.startDate) }), [], [button(t('Catat suntikan'), () => openInjectionForm(ctx))]],
     given: () => [t('Sudah disuntik'), injectionsOn(data, today).flatMap((r) => [
-      injectionText(r), r.problems.length > 0 && t('Masalah: {list}', { list: problemText(r) }), r.note]),
+      injectionText(r), outsideText(data, r), r.problems.length > 0 && t('Masalah: {list}', { list: problemText(r) }), r.note]),
     [button(t('Catat suntikan lagi'), () => openInjectionForm(ctx))]],
     skipped: () => [t('Dilewati'), [data.records.find((r) => r.forDate === today).note], [button(t('Catat suntikan'), () => openInjectionForm(ctx))]],
     paused: () => [t('Dijeda'), [pause.reason, pause.to

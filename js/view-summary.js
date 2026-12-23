@@ -1,9 +1,9 @@
 // Purpose: the doctor's summary for a chosen period, made for printing or saving as PDF.
 // Run: imported by js/app.js; opened from the Riwayat screen.
 import { t } from './lang.js'
-import { addDays, ageAt, isDate, localDate, summary } from './model.js'
+import { addDays, ageAt, isDate, localDate, outsideWindow, summary } from './model.js'
 import { button, field, h } from './dom.js'
-import { ageText, clock, doseText, number, plainDate, problemText, shortDate, siteText } from './text.js'
+import { ageText, clock, doseText, number, plainDate, problemText, shortDate, siteText, windowText } from './text.js'
 
 function threeMonthsBefore(date) {
   const [y, m, d] = date.split('-').map(Number)
@@ -20,19 +20,20 @@ function table(title, heads, rows, empty) {
 function report(data, from, to, today) {
   const s = summary(data, from, to, today)
   const { childName, birthDate } = data.settings
-  const counts = [[t('Disuntik'), s.given], [t('Dilewati'), s.skipped], [t('Dijeda'), s.paused], [t('Belum dicatat'), s.missing], [t('Ada masalah'), s.withProblems]]
+  const counts = [[t('Disuntik'), s.given], [t('Dilewati'), s.skipped], [t('Dijeda'), s.paused], [t('Belum dicatat'), s.missing], [t('Ada masalah'), s.withProblems], [t('Di luar jam'), s.outside]]
   return [
     h('h2', { class: 'name' }, childName),
     h('p', {}, birthDate && t('Lahir {date}. ', { date: plainDate(birthDate) }), t('Periode {from} sampai {to}.', { from: plainDate(from), to: plainDate(to) })),
     h('div', { class: 'counts' }, counts.map(([label, n]) => h('div', { role: 'group', 'aria-label': label }, h('strong', {}, String(n)), label))),
-    h('p', { class: 'help' }, t('Angka dihitung per hari, kecuali "Ada masalah" yang dihitung per suntikan.')),
+    h('p', { class: 'help' }, t('Angka dihitung per hari, kecuali "Ada masalah" dan "Di luar jam" yang dihitung per suntikan.')),
     table(t('Dosis'), [t('Mulai'), t('Dosis'), t('Alasan')], s.doses.map((d) => [shortDate(d.from), doseText(d), d.reason]), t('Belum ada dosis.')),
+    table(t('Jam suntik'), [t('Mulai'), t('Jam'), t('Boleh'), t('Alasan')], s.times.map((x) => [shortDate(x.from), clock(x.time), windowText(x.time), x.first ? t('Suntikan pertama') : x.reason]), t('Belum ada jam suntik.')),
     table(t('Tinggi dan berat'), [t('Tanggal'), ...(birthDate ? [t('Umur')] : []), t('Tinggi (cm)'), t('Berat (kg)'), t('Catatan')],
       s.measurements.map((m) => [shortDate(m.date), ...(birthDate ? [ageText(ageAt(birthDate, m.date))] : []),
         m.heightCm === null ? '' : number(m.heightCm), m.weightKg === null ? '' : number(m.weightKg), m.note]), t('Tidak ada pengukuran di periode ini.')),
     table(t('Suntikan'), [t('Untuk hari'), t('Jam'), t('Dosis'), t('Lokasi'), t('Masalah'), t('Catatan')], s.records.map((r) => (r.status === 'skipped'
       ? [shortDate(r.forDate), t('Dilewati'), '', '', '', r.note]
-      : [shortDate(r.forDate), clock(r.time) + (r.date === r.forDate ? '' : ` (${shortDate(r.date)})`), doseText(r), siteText(r.site), problemText(r), r.note])),
+      : [shortDate(r.forDate), clock(r.time) + (r.date === r.forDate ? '' : ` (${shortDate(r.date)})`) + (outsideWindow(data, r) ? ` ${t('di luar jam')}` : ''), doseText(r), siteText(r.site), problemText(r), r.note])),
     t('Tidak ada suntikan di periode ini.')),
   ].flat()
 }

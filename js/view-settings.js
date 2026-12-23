@@ -1,12 +1,12 @@
 // Purpose: the Pengaturan screen: profile, dose log, pauses, and the JSON file.
 // Run: imported by js/app.js.
 import { t } from './lang.js'
-import { isPositive, localDate, parseDecimal, removeDose, removePause, setDose, setPause, UNITS } from './model.js'
+import { addDays, injectionsOn, isNight, isPositive, isTime, localDate, parseDecimal, removeDose, removePause, removeTime, setDose, setPause, setTime, timeOn, timesOf, UNITS } from './model.js'
 import { counts, downloadBackup, importControl } from './backup.js'
 import { installCard } from './install.js'
 import { button, dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
-import { doseError, doseText, plainDate, shortDate } from './text.js'
+import { clock, doseError, doseText, nightText, plainDate, shortDate, windowText } from './text.js'
 
 const alertLine = () => h('p', { class: 'error', role: 'alert' })
 
@@ -44,6 +44,31 @@ function openDose(ctx, entry = null) {
     },
     remove: entry && ctx.data.settings.doses.length > 1 ? removal(t('Hapus dosis'), t('Hapus dosis ini?'),
       () => ctx.update((data) => removeDose(data, entry.from), failed)) : null,
+  })
+}
+
+function openTime(ctx, entry = null) {
+  const today = localDate(ctx.now())
+  // Once today is recorded, a new time normally starts tomorrow.
+  const day = injectionsOn(ctx.data, today).length ? addDays(today, 1) : today
+  const from = field(t('Mulai tanggal'), { required: true, type: 'date', value: entry?.from ?? day }, t('Boleh tanggal yang akan datang.'))
+  const time = field(t('Jam suntik'), { required: true, type: 'time', value: entry?.time ?? timeOn(ctx.data, day) ?? '' }, t('Boleh 1 jam sebelum atau sesudahnya.'))
+  const reason = field(t('Alasan'), { value: entry?.reason ?? '', autocomplete: 'off' })
+  const failed = alertLine()
+  openSheet(entry ? t('Perbaiki jam suntik') : t('Ubah jam suntik'), [h('div', { class: 'pair' }, from, time), reason, failed], {
+    submitLabel: t('Simpan jam'),
+    async onSubmit() {
+      ctx.sync()
+      const taken = ctx.data.settings.times.some((x) => x.from === from.input.value && x.from !== entry?.from)
+      if (!showErrors([
+        [from, dateProblem(from, { required: true }) ?? (taken ? t('Sudah ada jam mulai tanggal ini. Ketuk jam itu di daftar untuk memperbaikinya.') : null)],
+        [time, isTime(time.input.value) ? null : t('Isi jam.')],
+      ])) return false
+      const value = { from: from.input.value, time: time.input.value, reason: reason.input.value.trim() }
+      if (!isNight(value.time) && !await confirmDialog({ title: t('Bukan malam hari'), text: nightText(value.time), confirm: t('Tetap simpan') })) return false
+      return store(ctx, (data) => setTime(entry ? removeTime(data, entry.from) : data, value), failed, t('Jam suntik tersimpan'))
+    },
+    remove: entry && removal(t('Hapus jam'), t('Hapus jam suntik ini?'), () => ctx.update((data) => removeTime(data, entry.from), failed)),
   })
 }
 
@@ -117,13 +142,22 @@ const rows = (label, items) => h('ul', { class: 'rows', 'aria-label': label }, i
 
 export function render(root, ctx) {
   const { childName, startDate, birthDate, doses, pauses, lastBackupAt } = ctx.data.settings
+  const times = timesOf(ctx.data)
   root.append(
     h('h1', { tabindex: '-1' }, t('Pengaturan')),
     h('p', { class: 'lead' }, t('Data hanya disimpan di HP ini.')),
     h('section', { class: 'card' },
       h('h2', {}, t('Dosis')),
-      rows(t('Riwayat dosis'), [...doses].reverse().map((d) => [t('{dose} mulai {date}', { dose: doseText(d), date: shortDate(d.from) }), d.reason, () => openDose(ctx, d)])),
+      rows(t('Riwayat dosis'), [...doses].reverse().map((d) => [t('{value} mulai {date}', { value: doseText(d), date: shortDate(d.from) }), d.reason, () => openDose(ctx, d)])),
       button(t('Ubah dosis'), () => openDose(ctx))),
+    h('section', { class: 'card' },
+      h('h2', {}, t('Jam suntik')),
+      times.length ? rows(t('Riwayat jam suntik'), [...times].reverse().map((x) => [
+        t('{value} mulai {date}', { value: clock(x.time), date: shortDate(x.from) }),
+        [windowText(x.time), x.first ? t('dari suntikan pertama') : x.reason].filter(Boolean).join(', '),
+        () => openTime(ctx, x.first ? null : x)]))
+        : h('p', {}, t('Belum ada. Jam suntikan pertama akan dipakai.')),
+      button(t('Ubah jam suntik'), () => openTime(ctx))),
     h('section', { class: 'card' },
       h('h2', {}, t('Jeda dari dokter')),
       pauses.length ? rows(t('Daftar jeda'), [...pauses].reverse().map((p) => [

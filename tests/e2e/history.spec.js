@@ -46,7 +46,7 @@ test('a missing day opens the form for that day', async ({ page }) => {
   await openHistory(page)
   await day(page, 'Senin, 21 Desember, belum dicatat').click()
   await expect(page.getByLabel('Tanggal')).toHaveValue('2026-12-21')
-  await page.getByLabel('Jam').fill('20:15')
+  await page.getByLabel('Jam').fill('19:45')
   await page.getByRole('radio', { name: 'Perut kiri' }).check()
   await page.getByRole('button', { name: 'Simpan suntikan' }).click()
   await expect(day(page, 'Senin, 21 Desember, sudah disuntik')).toBeVisible()

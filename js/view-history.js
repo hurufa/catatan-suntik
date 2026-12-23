@@ -1,11 +1,11 @@
 // Purpose: the Riwayat screen: a month calendar and the month's records.
 // Run: imported by js/app.js.
 import { t } from './lang.js'
-import { addDays, currentRecords, dayStatus, injectionsOn, localDate } from './model.js'
+import { addDays, currentRecords, dayStatus, injectionsOn, localDate, outsideWindow } from './model.js'
 import { h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { openList } from './popups.js'
-import { capital, dayMonth, injectionText, longDate, monthName, problemText, statusText } from './text.js'
+import { capital, dayMonth, injectionText, longDate, monthName, outsideText, problemText, statusText } from './text.js'
 
 const LEGEND = ['given', 'problem', 'skipped', 'paused', 'missing', 'due']
 let month = null // first day of the month on screen; stays put while records are edited
@@ -57,6 +57,7 @@ export function render(root, ctx) {
       ? h('ul', { class: 'rows', 'aria-label': t('Catatan bulan ini') }, records.map((r) => h('li', {},
         h('button', { type: 'button', class: 'row', onclick: () => edit(ctx, r) },
           h('strong', {}, longDate(r.forDate)), h('span', {}, recordText(r)),
+          outsideWindow(ctx.data, r) && h('span', { class: 'warn' }, outsideText(ctx.data, r)),
           r.problems.length > 0 && h('span', { class: 'warn' }, t('Masalah: {list}', { list: problemText(r) })), r.note && h('span', { class: 'muted' }, r.note)))))
       : h('p', {}, t('Belum ada catatan di bulan ini.')),
   )

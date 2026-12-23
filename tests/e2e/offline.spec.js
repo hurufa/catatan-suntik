@@ -20,6 +20,11 @@ test('after one visit the app opens offline', async ({ page, context }) => {
   await page.goto('./#hari-ini')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Catatan Suntik' })).toBeVisible()
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('"', ''))
+  })
+  expect(fonts).toEqual(expect.arrayContaining(['Pixelify Sans', 'JetBrains Mono']))
 })
 
 test('the manifest and its icons load', async ({ page, request }) => {
@@ -34,7 +39,7 @@ test('the manifest and its icons load', async ({ page, request }) => {
 
 test('an update brings new files and keeps the data and other caches', async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), 'app-'))
-  for (const part of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'icons']) await cp(part, join(folder, part), { recursive: true })
+  for (const part of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'fonts', 'icons']) await cp(part, join(folder, part), { recursive: true })
   const port = 4300 + test.info().workerIndex
   const server = spawn('node', ['tests/server.js', folder, String(port)])
   try {

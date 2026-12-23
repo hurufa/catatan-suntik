@@ -1,10 +1,15 @@
 // Purpose: keeps the app files on the phone, so the app opens without a connection.
 // It never touches the diary, which is in localStorage, or caches of other sites on the same address.
 // Run: registered by js/app.js. After changing any app file, run `npm run stamp`.
-const VERSION = '3521c8241b'
+const VERSION = '3e03fb7f5e'
 const FILES = [
   './',
   'css/style.css',
+  'fonts/jetbrains-mono-400.woff2',
+  'fonts/jetbrains-mono-500.woff2',
+  'fonts/jetbrains-mono-700.woff2',
+  'fonts/pixelify-sans-400.woff2',
+  'fonts/pixelify-sans-700.woff2',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

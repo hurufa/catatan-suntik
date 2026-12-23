@@ -72,7 +72,7 @@ test('a second injection for the same day asks first', async ({ page }) => {
   await saveForm(page)
   await ask.getByRole('button', { name: 'Tetap simpan' }).click()
   await expect(ask).toHaveCount(0)
-  expect((await stored(page)).records).toHaveLength(3)
+  await expect.poll(async () => (await stored(page)).records.length).toBe(3)
 })
 
 test('skipping a day keeps the reason', async ({ page }) => {

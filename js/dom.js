@@ -15,28 +15,31 @@ export function h(tag, props = {}, ...children) {
   return el
 }
 
+// Drawn on an 8 by 8 grid, one group per row, as the Petak design system asks.
 const ICONS = {
-  today: 'M12 3v4M9 3h6M8 9h8v9l-4 3-4-3zM8 13h4M8 16h4',
-  history: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
-  growth: 'M4 20h16M6 16l4-5 4 3 5-8M15 6h4v4',
-  settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
-  given: 'M5 12.5l4.5 4.5L19 7.5',
-  problem: 'M12 5v9M12 18v.5',
-  skipped: 'M6 12h12',
-  paused: 'M9 6v12M15 6v12',
-  missing: 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.5',
-  due: 'M12 7v5l3 2M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0',
+  today: '..####.. ...##... .######. ..#..#.. ..####.. ..####.. ...##... ...##...',
+  history: '.#....#. ######## ######## #......# #.##.#.# #......# #.#.##.# ########',
+  growth: '......## ......## ...##.## ...##.## ...##.## ##.##.## ##.##.## ##.##.##',
+  settings: '..##.... ######## ..##.... ........ ....##.. ######## ....##.. ........',
+  given: '........ .......# ......## #....##. ##..##.. .####... ..##.... ........',
+  problem: '...##... ...##... ...##... ...##... ...##... ........ ...##... ...##...',
+  skipped: '........ ........ ........ .######. .######. ........ ........ ........',
+  paused: '........ .##..##. .##..##. .##..##. .##..##. .##..##. .##..##. ........',
+  missing: '..####.. .##..##. .....##. ....##.. ...##... ........ ...##... ...##...',
+  due: '..####.. .#....#. #..#...# #..#...# #..###.# #......# .#....#. ..####..',
+  previous: '........ ....##.. ...##... ..##.... ..##.... ...##... ....##.. ........',
+  next: '........ ..##.... ...##... ....##.. ....##.. ...##... ..##.... ........',
 }
 
 // Decorative: the text next to an icon carries the meaning.
 export function icon(name) {
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('viewBox', '0 0 8 8')
   svg.setAttribute('class', 'icon')
   svg.setAttribute('aria-hidden', 'true')
   const path = document.createElementNS(ns, 'path')
-  path.setAttribute('d', ICONS[name])
+  path.setAttribute('d', ICONS[name].split(' ').flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join(''))
   svg.append(path)
   return svg
 }

@@ -46,7 +46,7 @@ test('import over existing data shows both counts and asks first', async ({ page
   expect((await stored(page)).records).toHaveLength(1)
   await pick(page, other)
   await ask.getByRole('button', { name: 'Ganti semua data' }).click()
-  await expect(ask).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Data diimpor')
   expect(await stored(page)).toEqual(JSON.parse(other))
 })
 

@@ -29,8 +29,8 @@ function statusCard(ctx, today) {
   }[status]
   const [title, lines, actions] = view()
   return h('section', { class: `card status ${status}`, 'data-testid': 'status' },
-    h('h2', {}, icon(status === 'none' ? 'due' : status), title),
-    lines.filter(Boolean).map((line) => h('p', {}, line)),
+    h('div', {}, h('h2', {}, icon(status === 'none' ? 'due' : status), title), lines.filter(Boolean).map((line) => h('p', {}, line))),
+    h('span', { class: 'halftone', 'aria-hidden': 'true' }),
     h('div', { class: 'actions' }, actions))
 }
 

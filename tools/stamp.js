@@ -9,7 +9,7 @@ const root = new URL('../', import.meta.url)
 
 export async function appFiles() {
   const inside = async (folder) => (await readdir(new URL(folder, root))).map((name) => `${folder}${name}`)
-  return ['index.html', 'manifest.webmanifest', ...await inside('css/'), ...await inside('icons/'), ...await inside('js/')].sort()
+  return ['index.html', 'manifest.webmanifest', ...await inside('css/'), ...(await inside('fonts/')).filter((f) => f.endsWith('.woff2')), ...await inside('icons/'), ...await inside('js/')].sort()
 }
 
 export async function versionOf() {

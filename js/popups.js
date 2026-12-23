@@ -3,7 +3,7 @@
 // Run: imported by the screens in js/.
 import { button, h } from './dom.js'
 
-const LEAVE_MS = 400 // long enough for the closing motion in style.css
+const LEAVE_MS = 250 // long enough for the closing motion in style.css
 const TOAST_MS = 8000
 
 function show(dialog) {

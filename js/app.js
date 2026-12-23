@@ -1,8 +1,10 @@
 // Purpose: starts the app, holds the data, and shows the screen for the chosen tab.
 // Run: npm start, then open http://localhost:4173/catatan-suntik/
-import { localDate } from './model.js'
+import { localDate, parseImport } from './model.js'
 import { askPersistent, KEY, load, save } from './storage.js'
 import { h, icon } from './dom.js'
+import { toast } from './popups.js'
+import { CONTENT_ERROR, SAVE_ERROR } from './text.js'
 import { renderCorrupt, renderSetup } from './view-setup.js'
 import { render as renderToday } from './view-today.js'
 import { render as renderHistory } from './view-history.js'
@@ -25,17 +27,53 @@ let shownDay = null
 
 const ctx = {
   get data() { return saved.data },
+  get damaged() { return saved.state === 'corrupt' },
   now: () => new Date(),
-  // Saves first and redraws only when saving worked, so nothing on screen is unsaved.
-  update(data) {
-    if (!save(localStorage, data)) return false
-    const first = saved.state !== 'ok'
-    saved = { state: 'ok', data, raw: null }
-    if (first) askPersistent()
+  redraw: () => draw(),
+  sync,
+  // Changes the newest saved data: change gets it and returns the new version. On failure the message
+  // goes to the given element, or to a toast, and the result is false.
+  update(change, failed) {
+    sync()
+    return store(change(saved.data), failed)
+  },
+  // Puts imported data in place of everything on this phone.
+  replace: (data, failed) => store(data, failed),
+  // Saves the first setup, unless another open copy of the app was set up in the meantime.
+  create(data, failed) {
+    sync()
+    if (saved.state === 'empty') return store(data, failed)
     draw()
+    toast('Data yang sudah ada di HP ini dibuka. Isian tadi tidak disimpan.')
     return true
   },
-  redraw: () => draw(),
+}
+
+// Picks up what another open copy of the app saved. Returns true when something changed.
+function sync() {
+  const raw = localStorage.getItem(KEY)
+  if (raw === null || raw === saved.raw) return false
+  const newest = load(localStorage)
+  if (newest.state !== 'ok') return false // good data in memory is worth more than unreadable data on disk
+  saved = newest
+  return true
+}
+
+// Saves first and redraws only when saving worked, so nothing on screen is unsaved.
+function store(data, failed) {
+  // Data that could not be opened again must never be saved.
+  const problem = !parseImport(JSON.stringify(data)).ok ? CONTENT_ERROR : !save(localStorage, data) ? SAVE_ERROR : null
+  if (problem) {
+    if (failed) {
+      failed.textContent = problem
+      failed.scrollIntoView({ block: 'nearest' })
+    } else toast(problem)
+    return false
+  }
+  saved = load(localStorage)
+  askPersistent()
+  draw()
+  return true
 }
 
 function draw() {
@@ -51,13 +89,10 @@ function draw() {
   else render(main, ctx)
 }
 
-// Another open copy of the app may have saved, or the day may have changed. An open form is never redrawn.
+// Another open copy may have saved, or the day may have changed. An open form is never redrawn.
 function refresh() {
   if (document.querySelector('dialog[open]')) return
-  const raw = localStorage.getItem(KEY)
-  const changed = saved.state === 'ok' && raw !== JSON.stringify(saved.data)
-  if (changed) saved = load(localStorage)
-  if (changed || (saved.state === 'ok' && shownDay !== localDate(ctx.now()))) draw()
+  if (sync() || (saved.state === 'ok' && shownDay !== localDate(ctx.now()))) draw()
 }
 
 addEventListener('hashchange', () => {
@@ -66,7 +101,9 @@ addEventListener('hashchange', () => {
   main.querySelector('h1')?.focus()
 })
 addEventListener('storage', refresh)
+addEventListener('popupclosed', refresh)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
 setInterval(refresh, 60000)
 draw()
+if (saved.state === 'ok') askPersistent()
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')

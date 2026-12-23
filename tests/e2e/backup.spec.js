@@ -123,6 +123,7 @@ test('moving a pause to another start date replaces it', async ({ page }) => {
 
 test('profile changes are saved', async ({ page }) => {
   await settings(page)
+  await page.getByRole('button', { name: 'Ubah profil' }).click()
   await page.getByLabel('Nama anak').fill('Contoh Baru')
   await page.getByLabel('Tanggal mulai').fill('2026-12-22')
   await page.getByRole('button', { name: 'Simpan profil' }).click()

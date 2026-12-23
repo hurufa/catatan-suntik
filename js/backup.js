@@ -3,7 +3,6 @@
 import { exportJson, parseImport } from './model.js'
 import { download, h } from './dom.js'
 import { confirmDialog, toast } from './popups.js'
-import { SAVE_ERROR } from './text.js'
 
 const ERRORS = {
   json: 'File ini bukan JSON yang utuh. Coba unduh atau kirim ulang.',
@@ -13,9 +12,12 @@ const ERRORS = {
 }
 
 export function downloadBackup(ctx) {
+  ctx.sync()
   const out = exportJson(ctx.data, ctx.now())
   download(out.fileName, out.text)
-  toast(ctx.update(out.data) ? 'JSON diunduh' : SAVE_ERROR)
+  // The file is already on its way, so a failure here is only about the backup date.
+  const saved = ctx.update((data) => ({ ...data, exportedAt: out.data.exportedAt, settings: { ...data.settings, lastBackupAt: out.data.settings.lastBackupAt } }), h('p'))
+  toast(saved ? 'JSON diunduh' : 'JSON diunduh, tetapi tanggal cadangan belum tersimpan.')
 }
 
 const counts = (data) => `${data.records.length} catatan suntikan, ${data.measurements.length} pengukuran.`
@@ -30,13 +32,15 @@ export function importControl(ctx) {
     input.value = '' // choosing the same file again must work
     error.textContent = result.ok ? '' : ERRORS[result.error]
     if (!result.ok) return
-    if (ctx.data && !await confirmDialog({
+    ctx.sync()
+    if ((ctx.data || ctx.damaged) && !await confirmDialog({
       title: 'Ganti semua data di HP ini?',
-      text: `File: ${counts(result.data)} HP ini: ${counts(ctx.data)} Data di HP ini akan hilang.`,
+      text: ctx.damaged
+        ? `File: ${counts(result.data)} Data yang tidak bisa dibaca di HP ini akan hilang. Unduh dulu data mentahnya.`
+        : `File: ${counts(result.data)} HP ini: ${counts(ctx.data)} Data di HP ini akan hilang.`,
       confirm: 'Ganti semua data', danger: true,
     })) return
-    if (ctx.update(result.data)) toast('Data diimpor')
-    else error.textContent = SAVE_ERROR
+    if (ctx.replace(result.data, error)) toast('Data diimpor')
   })
   return h('div', {}, h('div', { class: 'file' }, h('span', { class: 'btn', 'aria-hidden': 'true' }, 'Impor JSON'), input), error)
 }

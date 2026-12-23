@@ -1,19 +1,16 @@
 // Purpose: the Pengaturan screen: profile, dose log, pauses, and the JSON file.
 // Run: imported by js/app.js.
-import { isDate, localDate, parseDecimal, removeDose, removePause, setDose, setPause, UNITS } from './model.js'
+import { isPositive, localDate, parseDecimal, removeDose, removePause, setDose, setPause, UNITS } from './model.js'
 import { downloadBackup, importControl } from './backup.js'
-import { button, decimalField, field, h, showErrors } from './dom.js'
+import { button, dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
-import { DOSE_ERROR, doseText, SAVE_ERROR, shortDate } from './text.js'
+import { DOSE_ERROR, doseText, plainDate, shortDate } from './text.js'
 
 const alertLine = () => h('p', { class: 'error', role: 'alert' })
 
 // Saves, then reports. Returns true when the sheet may close.
-function store(ctx, data, failed, text) {
-  if (!ctx.update(data)) {
-    failed.textContent = SAVE_ERROR
-    return false
-  }
+function store(ctx, change, failed, text) {
+  if (!ctx.update(change, failed)) return false
   toast(text)
   return true
 }
@@ -32,18 +29,19 @@ function openDose(ctx, entry = null) {
   openSheet(entry ? 'Perbaiki dosis' : 'Ubah dosis', [from, h('div', { class: 'pair wide-first' }, dose, unit), reason, failed], {
     submitLabel: 'Simpan dosis',
     onSubmit() {
+      ctx.sync()
       const amount = parseDecimal(dose.input.value)
+      const taken = ctx.data.settings.doses.some((d) => d.from === from.input.value && d.from !== entry?.from)
       if (!showErrors([
-        [from, isDate(from.input.value) ? null : 'Isi tanggal.'],
-        [dose, amount > 0 ? null : DOSE_ERROR],
+        [from, dateProblem(from, { required: true }) ?? (taken ? 'Sudah ada dosis mulai tanggal ini. Ketuk dosis itu di daftar untuk memperbaikinya.' : null)],
+        [dose, isPositive(amount) ? null : DOSE_ERROR],
       ])) return false
-      const base = entry ? removeDose(ctx.data, entry.from) : ctx.data
-      return store(ctx, setDose(base, {
+      return store(ctx, (data) => setDose(entry ? removeDose(data, entry.from) : data, {
         from: from.input.value, dose: amount, unit: unit.input.value, reason: reason.input.value.trim(),
       }), failed, 'Dosis tersimpan')
     },
     remove: entry && ctx.data.settings.doses.length > 1 ? removal('Hapus dosis', 'Hapus dosis ini?',
-      () => ctx.update(removeDose(ctx.data, entry.from))) : null,
+      () => ctx.update((data) => removeDose(data, entry.from), failed)) : null,
   })
 }
 
@@ -55,12 +53,13 @@ function openPause(ctx, entry = null) {
   openSheet(entry ? 'Ubah jeda' : 'Tambah jeda', [from, to, reason, failed], {
     submitLabel: 'Simpan jeda',
     onSubmit() {
+      ctx.sync()
       const [start, end] = [from.input.value, to.input.value || null]
       const base = entry ? removePause(ctx.data, entry.from) : ctx.data
       const clash = 'Jeda ini bertabrakan dengan jeda lain.'
       if (!showErrors([
-        [from, !isDate(start) ? 'Isi tanggal.' : base.settings.pauses.some((p) => p.from === start) ? clash : null],
-        [to, end && end < start ? 'Tanggal akhir harus setelah tanggal awal.' : null],
+        [from, dateProblem(from, { required: true }) ?? (base.settings.pauses.some((p) => p.from === start) ? clash : null)],
+        [to, dateProblem(to) ?? (end && end < start ? 'Tanggal akhir harus setelah tanggal awal.' : null)],
       ])) return false
       let data
       try {
@@ -68,38 +67,38 @@ function openPause(ctx, entry = null) {
       } catch {
         return showErrors([[from, clash]])
       }
-      return store(ctx, data, failed, 'Jeda tersimpan')
+      return store(ctx, () => data, failed, 'Jeda tersimpan')
     },
-    remove: entry && removal('Hapus jeda', 'Hapus jeda ini?', () => ctx.update(removePause(ctx.data, entry.from))),
+    remove: entry && removal('Hapus jeda', 'Hapus jeda ini?', () => ctx.update((data) => removePause(data, entry.from), failed)),
   })
 }
 
-function profile(ctx) {
+function openProfile(ctx) {
   const today = localDate(ctx.now())
   const s = ctx.data.settings
   const name = field('Nama anak', { value: s.childName, autocomplete: 'off' })
   const start = field('Tanggal mulai', { type: 'date', value: s.startDate }, 'Kosongkan jika belum pasti.')
   const birth = field('Tanggal lahir', { type: 'date', max: today, value: s.birthDate })
   const failed = alertLine()
-  return h('form', {
-    class: 'card', novalidate: true,
-    onsubmit(event) {
-      event.preventDefault()
+  openSheet('Ubah profil', [name, start, birth, failed], {
+    submitLabel: 'Simpan profil',
+    onSubmit() {
       if (!showErrors([
         [name, name.input.value.trim() ? null : 'Isi nama anak.'],
-        [birth, birth.input.value > today ? 'Tanggal lahir tidak bisa di masa depan.' : null],
-      ])) return
-      const settings = { ...ctx.data.settings, childName: name.input.value.trim(), startDate: start.input.value || null, birthDate: birth.input.value || null }
-      store(ctx, { ...ctx.data, settings }, failed, 'Profil tersimpan')
+        [start, dateProblem(start)],
+        [birth, dateProblem(birth, { max: today, maxText: 'Tanggal lahir tidak bisa di masa depan.' })],
+      ])) return false
+      const changes = { childName: name.input.value.trim(), startDate: start.input.value || null, birthDate: birth.input.value || null }
+      return store(ctx, (data) => ({ ...data, settings: { ...data.settings, ...changes } }), failed, 'Profil tersimpan')
     },
-  }, h('h2', {}, 'Profil'), name, start, birth, failed, h('button', { type: 'submit', class: 'btn' }, 'Simpan profil'))
+  })
 }
 
 const rows = (label, items) => h('ul', { class: 'rows', 'aria-label': label }, items.map(([title, detail, open]) =>
   h('li', {}, h('button', { type: 'button', class: 'row', onclick: open }, h('strong', {}, title), detail && h('span', {}, detail)))))
 
 export function render(root, ctx) {
-  const { doses, pauses, lastBackupAt } = ctx.data.settings
+  const { childName, startDate, birthDate, doses, pauses, lastBackupAt } = ctx.data.settings
   root.append(
     h('h1', { tabindex: '-1' }, 'Pengaturan'),
     h('p', { class: 'lead' }, 'Data hanya disimpan di HP ini.'),
@@ -121,6 +120,12 @@ export function render(root, ctx) {
       h('h2', { class: 'apart' }, 'Impor'),
       h('p', {}, 'Impor mengganti semua data di HP ini.'),
       importControl(ctx)),
-    profile(ctx),
+    h('section', { class: 'card' },
+      h('h2', {}, 'Profil'),
+      h('dl', { class: 'facts' },
+        h('dt', {}, 'Nama anak'), h('dd', {}, childName),
+        h('dt', {}, 'Tanggal mulai'), h('dd', {}, startDate ? plainDate(startDate) : 'Belum diisi'),
+        h('dt', {}, 'Tanggal lahir'), h('dd', {}, birthDate ? plainDate(birthDate) : 'Belum diisi')),
+      button('Ubah profil', () => openProfile(ctx))),
   )
 }

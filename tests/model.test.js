@@ -72,7 +72,8 @@ test('the day question is asked only before 04:00 when yesterday is empty', () =
   assert.equal(mustAskDay(base, TODAY, '00:30'), true)
   assert.equal(mustAskDay(base, TODAY, '04:00'), false)
   assert.equal(mustAskDay(base, '2026-12-21', '00:30'), false)
-  assert.equal(mustAskDay(withStart(null), TODAY, '00:30'), false)
+  assert.equal(mustAskDay(withStart(null), TODAY, '00:30'), true) // the first injection may be yesterday's
+  assert.equal(mustAskDay(withStart('2027-01-04'), TODAY, '00:30'), false)
 })
 
 test('pauses cover their days and can stay open', () => {

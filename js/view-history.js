@@ -1,6 +1,6 @@
 // Purpose: the Riwayat screen: a month calendar and the month's records.
 // Run: imported by js/app.js.
-import { addDays, dayStatus, injectionsOn, localDate } from './model.js'
+import { addDays, currentRecords, dayStatus, injectionsOn, localDate } from './model.js'
 import { h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { openList } from './popups.js'
@@ -13,7 +13,7 @@ const recordText = (r) => (r.status === 'skipped' ? 'Dilewati' : injectionText(r
 const edit = (ctx, record) => (record.status === 'skipped' ? openSkipForm : openInjectionForm)(ctx, record)
 
 function openDay(ctx, date) {
-  const records = ctx.data.records.filter((r) => r.forDate === date)
+  const records = currentRecords(ctx.data).filter((r) => r.forDate === date)
   if (records.length > 1) {
     openList(capital(dayMonth(date)), records.map((r) => ({ label: recordText(r), run: () => edit(ctx, r) })))
   } else edit(ctx, records[0] ?? { forDate: date })
@@ -36,7 +36,7 @@ export function render(root, ctx) {
   for (let date = month; date < next; date = addDays(date, 1)) days.push(date)
   const weekday = (new Date(`${month}T12:00:00`).getDay() + 6) % 7 // weeks start on Monday
   const move = (to) => { month = to; ctx.redraw() }
-  const records = ctx.data.records.filter((r) => month <= r.forDate && r.forDate < next)
+  const records = currentRecords(ctx.data).filter((r) => month <= r.forDate && r.forDate < next)
     .sort((a, b) => `${b.forDate}${b.time ?? ''}`.localeCompare(`${a.forDate}${a.time ?? ''}`))
 
   root.append(

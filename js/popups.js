@@ -12,6 +12,7 @@ function show(dialog) {
   dialog.showModal()
   dialog.addEventListener('close', () => {
     dialog.inert = true // it stays visible while it leaves, but must not take taps
+    dispatchEvent(new Event('popupclosed')) // js/app.js then shows a new day or data from another copy
     // The button that opened this may be gone after a redraw. Then the page title takes the focus.
     if (!opener?.isConnected) document.querySelector('main h1')?.focus({ preventScroll: true })
     setTimeout(() => dialog.remove(), LEAVE_MS)

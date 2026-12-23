@@ -1,5 +1,7 @@
 // Purpose: small helpers for building page elements, form fields and file downloads.
 // Run: imported by the screens in js/.
+import { isDate } from './model.js'
+import { DATE_ERROR } from './text.js'
 
 // h('button', { type: 'button', onclick }, 'Simpan'). Text always goes in as text, never as HTML.
 export function h(tag, props = {}, ...children) {
@@ -60,6 +62,13 @@ export function field(label, attrs = {}, help = null) {
     else input.removeAttribute('aria-invalid')
   }
   return el
+}
+
+// What is wrong with a date field, or null. The browser hides half-typed dates, so those are checked too.
+export function dateProblem({ input }, { required = false, max = null, maxText = null } = {}) {
+  if (!input.value) return input.validity.badInput ? DATE_ERROR : required ? 'Isi tanggal.' : null
+  if (!isDate(input.value)) return DATE_ERROR
+  return max && input.value > max ? maxText : null
 }
 
 export const decimalField = (label, value, help) =>

@@ -5,7 +5,7 @@ import { downloadBackup } from './backup.js'
 import { button, h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { banner, toast } from './popups.js'
-import { capital, dayMonth, doseText, injectionText, longDate, plainDate, problemText, SAVE_ERROR, shortDate } from './text.js'
+import { capital, dayMonth, doseText, injectionText, longDate, plainDate, problemText, shortDate } from './text.js'
 
 let backupLater = false // "Nanti" hides the suggestion until the app is opened again
 
@@ -24,7 +24,7 @@ function statusCard(ctx, today) {
     skipped: () => ['Dilewati', [data.records.find((r) => r.forDate === today).note], [button('Catat suntikan', () => openInjectionForm(ctx))]],
     paused: () => ['Dijeda', [pause.reason, `Sejak ${plainDate(pause.from)}${pause.to ? ` sampai ${plainDate(pause.to)}` : ''}`],
       [button('Catat suntikan', () => openInjectionForm(ctx)), pause.to === null && button('Akhiri jeda', () => {
-        toast(ctx.update(endPause(ctx.data, today)) ? 'Jeda berakhir' : SAVE_ERROR)
+        if (ctx.update((d) => endPause(d, today))) toast('Jeda berakhir')
       })]],
   }[status]
   const [title, lines, actions] = view()

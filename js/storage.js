@@ -23,5 +23,5 @@ export function save(storage, data) {
 
 // Asks the browser not to clear the data when space runs low. The browser may refuse.
 export async function askPersistent() {
-  try { return await navigator.storage.persist() } catch { return false }
+  try { return await navigator.storage.persisted() || await navigator.storage.persist() } catch { return false }
 }

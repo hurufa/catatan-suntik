@@ -39,4 +39,6 @@ export const ageText = (age) => (age ? `${age.years} th ${age.months} bln` : '')
 export const DOSE_ERROR = 'Isi dosis dengan angka lebih dari 0, misalnya 0,8.'
 export const HEIGHT_ERROR = 'Isi tinggi dengan angka lebih dari 0, misalnya 110,5.'
 export const WEIGHT_ERROR = 'Isi berat dengan angka lebih dari 0, misalnya 18,2.'
+export const DATE_ERROR = 'Tanggal ini tidak benar. Periksa tahunnya.'
+export const CONTENT_ERROR = 'Belum tersimpan. Ada isian yang tidak benar. Periksa lagi tanggal dan angkanya.'
 export const SAVE_ERROR = 'Belum tersimpan. Penyimpanan HP mungkin penuh. Kosongkan sedikit ruang, lalu coba lagi.'

@@ -82,6 +82,10 @@ export function endPause(data, today) {
 
 export const injectionsOn = (data, date) => data.records.filter((r) => r.status === 'given' && r.forDate === date)
 
+// A skipped mark no longer counts once an injection for that day is recorded.
+export const currentRecords = (data) =>
+  data.records.filter((r) => r.status === 'given' || !injectionsOn(data, r.forDate).length)
+
 export function startOf(data) {
   if (data.settings.startDate) return data.settings.startDate
   return data.records.filter((r) => r.status === 'given').map((r) => r.forDate).sort()[0] ?? null
@@ -99,7 +103,7 @@ export function dayStatus(data, date, today) {
 export function mustAskDay(data, date, time) {
   const yesterday = addDays(date, -1)
   const start = startOf(data)
-  return time < LATE_UNTIL && start !== null && yesterday >= start && !injectionsOn(data, yesterday).length
+  return time < LATE_UNTIL && (start === null || yesterday >= start) && !injectionsOn(data, yesterday).length
 }
 
 export function validateInjection(input, now) {
@@ -203,7 +207,7 @@ export function summary(data, from, to, today) {
     const status = dayStatus(data, day, today)
     if (status in count) count[status] += 1
   }
-  const records = data.records
+  const records = currentRecords(data)
     .filter((r) => inside(r.forDate))
     .sort((a, b) => `${a.forDate}${a.time ?? ''}`.localeCompare(`${b.forDate}${b.time ?? ''}`))
   const inForce = data.settings.doses.filter((d) => d.from <= from).slice(-1)

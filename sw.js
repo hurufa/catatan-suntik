@@ -1,7 +1,7 @@
 // Purpose: keeps the app files on the phone, so the app opens without a connection.
 // It never touches the diary, which is in localStorage, or caches of other sites on the same address.
 // Run: registered by js/app.js. After changing any app file, run `npm run stamp`.
-const VERSION = '9c543c2bd5'
+const VERSION = '3521c8241b'
 const FILES = [
   './',
   'css/style.css',

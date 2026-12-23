@@ -4,9 +4,9 @@ import {
   addDays, deleteInjection, doseOn, injectionsOn, isDate, lastUsedBySite, localDate, localTime,
   mustAskDay, parseDecimal, PROBLEMS, saveInjection, SITES, UNITS, validateInjection,
 } from './model.js'
-import { decimalField, field, h, showErrors } from './dom.js'
+import { dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
-import { capital, dayMonth, DOSE_ERROR, injectionText, PROBLEM_TEXT, SAVE_ERROR, shortDate, SITE_TEXT } from './text.js'
+import { capital, dayMonth, DOSE_ERROR, injectionText, number, PROBLEM_TEXT, shortDate, SITE_TEXT } from './text.js'
 
 // A group of radio buttons or checkboxes with a title and room for an error.
 function choices(title, type, name, options, className = '') {
@@ -26,16 +26,20 @@ function choices(title, type, name, options, className = '') {
   return el
 }
 
-const savedThenUndo = (ctx, before, text) => {
-  const added = ctx.data.records.find((r) => !before.some((b) => b.id === r.id))
-  toast(text, () => ctx.update(deleteInjection(ctx.data, added.id)))
+// Saves a new or edited record. A new one can be undone from the toast.
+function store(ctx, record, input, failed, text) {
+  const id = record.id ?? crypto.randomUUID()
+  if (!ctx.update((data) => saveInjection(data, { ...input, id }, ctx.now()), failed)) return false
+  if (record.id) toast('Perubahan tersimpan')
+  else toast(text, () => ctx.update((data) => deleteInjection(data, id)))
+  return true
 }
 
-const removeAction = (ctx, record, title) => record.id && {
+const removeAction = (ctx, record, title, failed) => record.id && {
   label: 'Hapus catatan',
   run: async () => {
     const yes = await confirmDialog({ title, text: 'Catatan yang dihapus tidak bisa dikembalikan.', confirm: 'Hapus catatan', danger: true })
-    return yes && ctx.update(deleteInjection(ctx.data, record.id))
+    return yes && ctx.update((data) => deleteInjection(data, record.id), failed)
   },
 }
 
@@ -45,12 +49,14 @@ export function openInjectionForm(ctx, record = {}) {
   const today = localDate(now)
   const last = lastUsedBySite(ctx.data)
   const past = !record.id && record.forDate && record.forDate !== today
-  const dose = record.dose ? record : doseOn(ctx.data, record.forDate ?? today)
+  const { doses } = ctx.data.settings
+  const usualDose = (date) => doseOn(ctx.data, date) ?? { dose: null, unit: doses[0]?.unit ?? 'mg' }
+  const dose = record.dose ? record : usualDose(record.forDate ?? today)
 
   const date = field('Tanggal', { type: 'date', max: today, value: record.date ?? record.forDate ?? today })
   const time = field('Jam', { type: 'time', value: record.time ?? (past ? '' : localTime(now)) })
-  const amount = decimalField('Dosis', dose?.dose ?? '')
-  const unit = field('Satuan', { tag: 'select', options: UNITS.map((u) => [u, u]), value: dose?.unit ?? 'mg' })
+  const amount = decimalField('Dosis', dose.dose ?? '')
+  const unit = field('Satuan', { tag: 'select', options: UNITS.map((u) => [u, u]), value: dose.unit })
   const site = choices('Lokasi', 'radio', 'site', [
     ...SITES.map((s) => ({ value: s, label: capital(SITE_TEXT[s]), note: last[s] ? `Terakhir ${shortDate(last[s])}` : 'Belum pernah' })),
     { value: 'unknown', label: 'Tidak ingat' },
@@ -65,7 +71,15 @@ export function openInjectionForm(ctx, record = {}) {
   const dayBox = h('div')
   let day = record.forDate ?? null
   let dayGroup
-  let picked = Boolean(record.forDate) // a day chosen by the person is kept while it is still possible
+  let picked = Boolean(record.id || past) // a day chosen by the person is kept while it is still possible
+  let ownDose = Boolean(record.dose) // a dose typed by the person stays when the day changes
+  for (const { input } of [amount, unit]) input.addEventListener('input', () => { ownDose = true })
+  function followDay() {
+    if (ownDose || !day) return
+    const usual = usualDose(day)
+    amount.input.value = usual.dose === null ? '' : number(usual.dose)
+    unit.input.value = usual.unit
+  }
   function drawDays() {
     const given = date.input.value
     if (!isDate(given)) return
@@ -80,8 +94,9 @@ export function openInjectionForm(ctx, record = {}) {
       note: value >= addDays(today, -1) ? dayMonth(value) : null,
     })), 'two')
     dayGroup.choose([day])
-    dayGroup.addEventListener('change', () => { [day] = dayGroup.values(); picked = true })
+    dayGroup.addEventListener('change', () => { [day] = dayGroup.values(); picked = true; followDay() })
     dayBox.replaceChildren(dayGroup)
+    followDay()
   }
   date.input.addEventListener('change', drawDays)
   time.input.addEventListener('change', drawDays)
@@ -89,54 +104,39 @@ export function openInjectionForm(ctx, record = {}) {
 
   async function onSubmit() {
     const input = {
-      id: record.id, forDate: day, date: date.input.value, time: time.input.value, status: 'given',
+      forDate: day, date: date.input.value, time: time.input.value, status: 'given',
       dose: parseDecimal(amount.input.value), unit: unit.input.value, site: site.values()[0] ?? '',
       problems: problems.values(), note: note.input.value.trim(),
     }
     const wrong = validateInjection(input, ctx.now())
     const valid = showErrors([
-      [date, isDate(input.date) ? null : 'Isi tanggal.'],
+      [date, dateProblem(date, { required: true })],
       [time, wrong.includes('date') && isDate(input.date) ? 'Isi jam.' : wrong.includes('future') ? 'Waktu suntikan tidak bisa di masa depan.' : null],
       ...(dayGroup ? [[dayGroup, wrong.includes('forDate') ? 'Pilih suntikan ini untuk hari apa.' : null]] : []),
       [amount, wrong.includes('dose') ? DOSE_ERROR : null],
       [site, wrong.includes('site') ? 'Pilih lokasi suntikan.' : null],
     ])
     if (!valid || wrong.length) return false
-    const other = injectionsOn(ctx.data, input.forDate).find((r) => r.id !== record.id)
+    ctx.sync() // another open copy may have recorded this day already
+    const other = input.forDate !== (record.id && record.forDate) && injectionsOn(ctx.data, input.forDate).find((r) => r.id !== record.id)
     if (other && !await confirmDialog({
       title: 'Sudah ada suntikan untuk hari ini'.replace('hari ini', input.forDate === today ? 'hari ini' : dayMonth(input.forDate)),
       text: `Tercatat: ${injectionText(other)}. Simpan suntikan kedua?`,
       confirm: 'Tetap simpan', danger: true,
     })) return false
-    const before = ctx.data.records
-    if (!ctx.update(saveInjection(ctx.data, input, ctx.now()))) {
-      failed.textContent = SAVE_ERROR
-      return false
-    }
-    if (record.id) toast('Perubahan tersimpan')
-    else savedThenUndo(ctx, before, 'Suntikan tercatat')
-    return true
+    return store(ctx, record, input, failed, 'Suntikan tercatat')
   }
 
   openSheet(record.id ? 'Ubah suntikan' : 'Catat suntikan',
     [h('div', { class: 'pair' }, date, time), dayBox, site, h('div', { class: 'pair wide-first' }, amount, unit), problems, note, failed],
-    { submitLabel: 'Simpan suntikan', onSubmit, remove: removeAction(ctx, record, 'Hapus suntikan ini?') })
+    { submitLabel: 'Simpan suntikan', onSubmit, remove: removeAction(ctx, record, 'Hapus suntikan ini?', failed) })
 }
 
 export function openSkipForm(ctx, record) {
   const reason = field('Alasan', { tag: 'textarea', rows: '2', value: record.note ?? '' }, 'Boleh dikosongkan.')
   const failed = h('p', { class: 'error', role: 'alert' })
-  const onSubmit = () => {
-    const before = ctx.data.records
-    const input = { id: record.id, forDate: record.forDate, status: 'skipped', note: reason.input.value.trim() }
-    if (!ctx.update(saveInjection(ctx.data, input, ctx.now()))) {
-      failed.textContent = SAVE_ERROR
-      return false
-    }
-    if (record.id) toast('Perubahan tersimpan')
-    else savedThenUndo(ctx, before, 'Hari dilewati')
-    return true
-  }
+  const onSubmit = () => store(ctx, record,
+    { forDate: record.forDate, status: 'skipped', note: reason.input.value.trim() }, failed, 'Hari dilewati')
   openSheet(`Lewati ${dayMonth(record.forDate)}`, [reason, failed],
-    { onSubmit, remove: removeAction(ctx, record, 'Hapus tanda dilewati?') })
+    { onSubmit, remove: removeAction(ctx, record, 'Hapus tanda dilewati?', failed) })
 }

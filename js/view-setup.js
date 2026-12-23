@@ -1,9 +1,9 @@
 // Purpose: the first-open form, and the page shown when saved data cannot be read.
 // Run: imported by js/app.js.
-import { emptyData, localDate, parseDecimal, saveMeasurement, setDose, UNITS } from './model.js'
+import { emptyData, isPositive, localDate, parseDecimal, saveMeasurement, setDose, UNITS } from './model.js'
 import { importControl } from './backup.js'
-import { button, decimalField, download, field, h, showErrors } from './dom.js'
-import { DOSE_ERROR, HEIGHT_ERROR, SAVE_ERROR, WEIGHT_ERROR } from './text.js'
+import { button, dateProblem, decimalField, download, field, h, showErrors } from './dom.js'
+import { DOSE_ERROR, HEIGHT_ERROR, WEIGHT_ERROR } from './text.js'
 
 export function renderSetup(root, ctx) {
   const today = localDate(ctx.now())
@@ -17,15 +17,16 @@ export function renderSetup(root, ctx) {
   const problem = h('p', { class: 'error', role: 'alert' })
 
   const optional = (f) => (f.input.value.trim() ? parseDecimal(f.input.value) : null)
-  const wrong = (f) => f.input.value.trim() !== '' && !(parseDecimal(f.input.value) > 0)
+  const wrong = (f) => f.input.value.trim() !== '' && !isPositive(parseDecimal(f.input.value))
 
   function submit(event) {
     event.preventDefault()
     const amount = parseDecimal(dose.input.value)
     const valid = showErrors([
       [name, name.input.value.trim() ? null : 'Isi nama anak.'],
-      [dose, amount > 0 ? null : DOSE_ERROR],
-      [birth, birth.input.value > today ? 'Tanggal lahir tidak bisa di masa depan.' : null],
+      [dose, isPositive(amount) ? null : DOSE_ERROR],
+      [start, dateProblem(start)],
+      [birth, dateProblem(birth, { max: today, maxText: 'Tanggal lahir tidak bisa di masa depan.' })],
       [height, wrong(height) ? HEIGHT_ERROR : null],
       [weight, wrong(weight) ? WEIGHT_ERROR : null],
     ])
@@ -41,7 +42,7 @@ export function renderSetup(root, ctx) {
     data = setDose(data, { from, dose: amount, unit: unit.input.value, reason: '' })
     const measurement = { date: today, heightCm: optional(height), weightKg: optional(weight) }
     if (measurement.heightCm !== null || measurement.weightKg !== null) data = saveMeasurement(data, measurement, ctx.now())
-    if (!ctx.update(data)) problem.textContent = SAVE_ERROR
+    ctx.create(data, problem)
   }
 
   root.append(

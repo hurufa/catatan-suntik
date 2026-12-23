@@ -243,6 +243,20 @@ td:nth-child(-n+3) { white-space: nowrap; }
   thead { display: table-header-group; }
 }
 
+/* Install guide */
+[hidden] { display: none !important; }
+details { border: 2px solid var(--ink); margin-bottom: 1rem; }
+details + details { margin-top: calc(-1rem - 2px); }
+summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; padding: .5rem 1rem; font-weight: 700; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; width: 1rem; height: 1rem; background: currentColor; -webkit-mask: var(--chevron); mask: var(--chevron); }
+details[open] > summary { background: var(--slab); color: var(--on-ink); }
+details[open] > summary::after { transform: rotate(90deg); }
+details ol { margin: 1rem; padding-left: 1.75rem; }
+details li { padding-left: .25rem; margin-bottom: .625rem; }
+details li::marker { font-weight: 700; }
+details .help { margin: 0 1rem 1rem; }
+
 /* Pengaturan */
 .apart { margin-top: 2rem; }
 .file { position: relative; display: grid; }

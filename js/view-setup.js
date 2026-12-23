@@ -2,6 +2,7 @@
 // Run: imported by js/app.js.
 import { emptyData, isPositive, localDate, parseDecimal, saveMeasurement, setDose, UNITS } from './model.js'
 import { importControl } from './backup.js'
+import { installCard } from './install.js'
 import { button, dateProblem, decimalField, download, field, h, showErrors } from './dom.js'
 import { DOSE_ERROR, HEIGHT_ERROR, WEIGHT_ERROR } from './text.js'
 
@@ -48,6 +49,7 @@ export function renderSetup(root, ctx) {
   root.append(
     h('h1', { tabindex: '-1' }, 'Catatan Suntik'),
     h('p', { class: 'lead' }, 'Catat suntikan harian, tinggi, dan berat. Semua data hanya disimpan di HP ini.'),
+    ...[installCard({ first: true })].filter(Boolean),
     h('form', { onsubmit: submit, novalidate: true },
       h('section', { class: 'card' },
         name,

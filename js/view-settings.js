@@ -2,6 +2,7 @@
 // Run: imported by js/app.js.
 import { isPositive, localDate, parseDecimal, removeDose, removePause, setDose, setPause, UNITS } from './model.js'
 import { counts, downloadBackup, importControl } from './backup.js'
+import { installCard } from './install.js'
 import { button, dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
 import { DOSE_ERROR, doseText, plainDate, shortDate } from './text.js'
@@ -143,6 +144,7 @@ export function render(root, ctx) {
         h('dt', {}, 'Tanggal mulai'), h('dd', {}, startDate ? plainDate(startDate) : 'Belum diisi'),
         h('dt', {}, 'Tanggal lahir'), h('dd', {}, birthDate ? plainDate(birthDate) : 'Belum diisi')),
       button('Ubah profil', () => openProfile(ctx))),
+    ...[installCard()].filter(Boolean),
     h('section', { class: 'card apart' },
       h('h2', {}, 'Hapus data'),
       h('p', {}, 'Mengosongkan aplikasi di HP ini. File JSON yang sudah diunduh tidak ikut terhapus.'),

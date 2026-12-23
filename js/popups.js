@@ -70,13 +70,19 @@ export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, re
   show(dialog)
 }
 
+// Shows something to read or pick from, with one button to close it.
+export function openInfo(title, content, close = 'Tutup') {
+  const [id, heading] = titled(title)
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': id }, heading, content,
+    h('div', { class: 'actions stay' }, button(close, () => dialog.close())))
+  show(dialog)
+  return dialog
+}
+
 // Lets the person pick one item from a short list.
 export function openList(title, items) {
-  const [id, heading] = titled(title)
-  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': id }, heading,
-    h('div', { class: 'stack' }, items.map(({ label, run }) => button(label, () => { dialog.close(); run() }))),
-    h('div', { class: 'actions stay' }, button('Batal', () => dialog.close())))
-  show(dialog)
+  const dialog = openInfo(title, h('div', { class: 'stack' },
+    items.map(({ label, run }) => button(label, () => { dialog.close(); run() }))), 'Batal')
 }
 
 // A short message with an optional "Urungkan". The screen behind it always shows the result too.

@@ -8,7 +8,7 @@ import { ageText, heightError, measureText, number, plainDate, weightError } fro
 
 function openForm(ctx, item = {}) {
   const today = localDate(ctx.now())
-  const date = field(t('Tanggal'), { type: 'date', max: today, value: item.date ?? today })
+  const date = field(t('Tanggal'), { required: true, type: 'date', max: today, value: item.date ?? today })
   const height = decimalField(t('Tinggi (cm)'), item.heightCm ?? '')
   const weight = decimalField(t('Berat (kg)'), item.weightKg ?? '')
   const note = field(t('Catatan'), { tag: 'textarea', rows: '2', value: item.note ?? '' })
@@ -32,7 +32,8 @@ function openForm(ctx, item = {}) {
     return true
   }
 
-  openSheet(item.id ? t('Ubah pengukuran') : t('Tambah pengukuran'), [date, h('div', { class: 'pair' }, height, weight), note, failed], {
+  openSheet(item.id ? t('Ubah pengukuran') : t('Tambah pengukuran'), [date, h('p', { class: 'help' }, t('Isi tinggi atau berat, boleh keduanya.')),
+    h('div', { class: 'pair' }, height, weight), note, failed], {
     onSubmit,
     remove: item.id && {
       label: t('Hapus pengukuran'),

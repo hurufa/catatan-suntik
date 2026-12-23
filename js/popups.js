@@ -2,7 +2,7 @@
 // They use the browser's own <dialog>, which keeps focus inside and handles Escape and Android Back.
 // Run: imported by the screens in js/.
 import { t } from './lang.js'
-import { button, h } from './dom.js'
+import { button, h, requiredNote } from './dom.js'
 
 const LEAVE_MS = 250 // long enough for the closing motion in style.css
 const TOAST_MS = 8000
@@ -64,6 +64,7 @@ export function openSheet(title, content, { submitLabel = t('Simpan'), onSubmit,
   }, heading, content,
   h('div', { class: 'actions stay' }, button(t('Batal'), leave), h('button', { type: 'submit', class: 'btn primary' }, submitLabel)),
   remove && h('div', { class: 'actions' }, button(remove.label, async () => { if (await remove.run()) dialog.close() }, 'danger')))
+  if (form.querySelector('.required')) heading.after(requiredNote())
   const dialog = h('dialog', {
     class: 'sheet', 'aria-labelledby': id,
     oncancel: (event) => { event.preventDefault(); leave() },

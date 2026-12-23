@@ -9,7 +9,7 @@ import { dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
 import { capital, dayMonth, doseError, injectionText, number, problemLabel, shortDate, siteText } from './text.js'
 
-// A group of radio buttons or checkboxes with a title and room for an error.
+// A group of radio buttons or checkboxes with a title and room for an error. Radio groups always need an answer.
 function choices(title, type, name, options, className = '') {
   const error = h('p', { class: 'error', role: 'alert' })
   const list = h('div', { class: `choices ${className}` }, options.map(({ value, label, note }) => {
@@ -18,7 +18,7 @@ function choices(title, type, name, options, className = '') {
       h('input', { type, name, value, 'aria-label': label, 'aria-describedby': note ? noteId : null }),
       h('span', {}, label, note && h('small', { id: noteId }, note)))
   }))
-  const el = h('fieldset', {}, h('legend', {}, title), list, error)
+  const el = h('fieldset', type === 'radio' ? { role: 'radiogroup', class: 'required', 'aria-required': 'true' } : {}, h('legend', {}, title), list, error)
   const inputs = [...list.querySelectorAll('input')]
   el.input = inputs[0]
   el.values = () => inputs.filter((i) => i.checked).map((i) => i.value)
@@ -54,9 +54,9 @@ export function openInjectionForm(ctx, record = {}) {
   const usualDose = (date) => doseOn(ctx.data, date) ?? { dose: null, unit: doses[0]?.unit ?? 'mg' }
   const dose = record.dose ? record : usualDose(record.forDate ?? today)
 
-  const date = field(t('Tanggal'), { type: 'date', max: today, value: record.date ?? record.forDate ?? today })
-  const time = field(t('Jam'), { type: 'time', value: record.time ?? (past ? '' : localTime(now)) })
-  const amount = decimalField(t('Dosis'), dose.dose ?? '')
+  const date = field(t('Tanggal'), { required: true, type: 'date', max: today, value: record.date ?? record.forDate ?? today })
+  const time = field(t('Jam'), { required: true, type: 'time', value: record.time ?? (past ? '' : localTime(now)) })
+  const amount = decimalField(t('Dosis'), dose.dose ?? '', null, { required: true })
   const unit = field(t('Satuan'), { tag: 'select', options: UNITS.map((u) => [u, u]), value: dose.unit })
   const site = choices(t('Lokasi'), 'radio', 'site', [
     ...SITES.map((s) => ({ value: s, label: capital(siteText(s)), note: last[s] ? t('Terakhir {date}', { date: shortDate(last[s]) }) : t('Belum pernah') })),

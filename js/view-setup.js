@@ -4,13 +4,13 @@ import { t } from './lang.js'
 import { emptyData, isPositive, localDate, parseDecimal, saveMeasurement, setDose, UNITS } from './model.js'
 import { importControl } from './backup.js'
 import { installCard } from './install.js'
-import { button, dateProblem, decimalField, download, field, h, showErrors } from './dom.js'
+import { button, dateProblem, decimalField, download, field, h, requiredNote, showErrors } from './dom.js'
 import { doseError, heightError, weightError } from './text.js'
 
 export function renderSetup(root, ctx) {
   const today = localDate(ctx.now())
-  const name = field(t('Nama anak'), { autocomplete: 'off' })
-  const dose = decimalField(t('Dosis per hari'), '', t('Sesuai resep dokter.'))
+  const name = field(t('Nama anak'), { required: true, autocomplete: 'off' })
+  const dose = decimalField(t('Dosis per hari'), '', t('Sesuai resep dokter.'), { required: true })
   const unit = field(t('Satuan'), { tag: 'select', options: UNITS.map((u) => [u, u]), value: 'mg' })
   const start = field(t('Tanggal mulai'), { type: 'date' }, t('Kosongkan jika belum pasti.'))
   const birth = field(t('Tanggal lahir'), { type: 'date', max: today }, t('Untuk menampilkan umur di ringkasan dokter.'))
@@ -53,6 +53,7 @@ export function renderSetup(root, ctx) {
     ...[installCard({ first: true })].filter(Boolean),
     h('form', { onsubmit: submit, novalidate: true },
       h('section', { class: 'card' },
+        requiredNote(),
         name,
         h('div', { class: 'pair wide-first' }, dose, unit),
         start),

@@ -23,8 +23,8 @@ const removal = (label, title, run) => ({
 })
 
 function openDose(ctx, entry = null) {
-  const from = field(t('Mulai tanggal'), { type: 'date', value: entry?.from ?? localDate(ctx.now()) }, t('Boleh tanggal yang akan datang.'))
-  const dose = decimalField(t('Dosis'), entry?.dose ?? '')
+  const from = field(t('Mulai tanggal'), { required: true, type: 'date', value: entry?.from ?? localDate(ctx.now()) }, t('Boleh tanggal yang akan datang.'))
+  const dose = decimalField(t('Dosis'), entry?.dose ?? '', null, { required: true })
   const unit = field(t('Satuan'), { tag: 'select', options: UNITS.map((u) => [u, u]), value: entry?.unit ?? ctx.data.settings.doses.at(-1)?.unit ?? 'mg' })
   const reason = field(t('Alasan'), { value: entry?.reason ?? '', autocomplete: 'off' }, t('Misalnya hasil kontrol.'))
   const failed = alertLine()
@@ -48,7 +48,7 @@ function openDose(ctx, entry = null) {
 }
 
 function openPause(ctx, entry = null) {
-  const from = field(t('Dari tanggal'), { type: 'date', value: entry?.from ?? localDate(ctx.now()) })
+  const from = field(t('Dari tanggal'), { required: true, type: 'date', value: entry?.from ?? localDate(ctx.now()) })
   const to = field(t('Sampai tanggal'), { type: 'date', value: entry?.to ?? '' }, t('Kosongkan jika belum tahu.'))
   const reason = field(t('Alasan'), { value: entry?.reason ?? '', autocomplete: 'off' })
   const failed = alertLine()
@@ -78,7 +78,7 @@ function openPause(ctx, entry = null) {
 function openProfile(ctx) {
   const today = localDate(ctx.now())
   const s = ctx.data.settings
-  const name = field(t('Nama anak'), { value: s.childName, autocomplete: 'off' })
+  const name = field(t('Nama anak'), { required: true, value: s.childName, autocomplete: 'off' })
   const start = field(t('Tanggal mulai'), { type: 'date', value: s.startDate }, t('Kosongkan jika belum pasti.'))
   const birth = field(t('Tanggal lahir'), { type: 'date', max: today, value: s.birthDate })
   const failed = alertLine()

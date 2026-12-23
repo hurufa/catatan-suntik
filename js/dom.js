@@ -50,6 +50,7 @@ export const button = (label, onclick, kind = 'secondary') => h('button', { type
 let count = 0
 
 // A labelled input with room for help and an error. Read it with field.input.value.
+// required: true marks it with an asterisk and tells screen readers. The screens do the checking.
 export function field(label, attrs = {}, help = null) {
   const id = `f${count += 1}`
   const { tag = 'input', value = '', options, ...rest } = attrs
@@ -57,7 +58,7 @@ export function field(label, attrs = {}, help = null) {
     ...(options ?? []).map(([v, text]) => h('option', { value: v }, text)))
   input.value = value ?? ''
   const error = h('p', { id: `${id}-error`, class: 'error' })
-  const el = h('div', { class: 'field' }, h('label', { for: id }, label), input,
+  const el = h('div', { class: rest.required ? 'field required' : 'field' }, h('label', { for: id }, label), input,
     h('p', { id: `${id}-help`, class: 'help' }, help ?? ''), error)
   el.input = input
   el.setError = (text) => {
@@ -68,6 +69,9 @@ export function field(label, attrs = {}, help = null) {
   return el
 }
 
+// Explains the asterisk. Screen readers already hear "required" at each field.
+export const requiredNote = () => h('p', { class: 'help required-note', 'aria-hidden': 'true' }, t('* Wajib diisi'))
+
 // What is wrong with a date field, or null. The browser hides half-typed dates, so those are checked too.
 export function dateProblem({ input }, { required = false, max = null, maxText = null } = {}) {
   if (!input.value) return input.validity.badInput ? dateError() : required ? t('Isi tanggal.') : null
@@ -75,8 +79,8 @@ export function dateProblem({ input }, { required = false, max = null, maxText =
   return max && input.value > max ? maxText : null
 }
 
-export const decimalField = (label, value, help) =>
-  field(label, { inputmode: 'decimal', autocomplete: 'off', value: value === null ? '' : number(value ?? '') }, help)
+export const decimalField = (label, value, help, attrs = {}) =>
+  field(label, { ...attrs, inputmode: 'decimal', autocomplete: 'off', value: value === null ? '' : number(value ?? '') }, help)
 
 // Shows each message at its field and moves to the first one. Returns true when there is nothing to fix.
 export function showErrors(pairs) {

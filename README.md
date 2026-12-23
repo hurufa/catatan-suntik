@@ -1,0 +1,48 @@
+<!-- Purpose: guide for using and developing the app. Run: see "Pengembangan". -->
+# Catatan Suntik
+
+Aplikasi web untuk mencatat suntikan harian, tinggi, dan berat anak. Aplikasi bisa dipasang di Android dan iPhone, dan tetap terbuka tanpa internet setelah dibuka sekali. Semua data tersimpan di HP, tidak dikirim ke server.
+
+Aplikasi ini hanya mencatat. Dosis, jeda, dan suntikan yang terlewat tetap mengikuti petunjuk dokter.
+
+## Memasang
+
+**Android (Chrome):** buka alamat aplikasi, ketuk menu tiga titik, lalu pilih "Tambahkan ke layar utama" atau "Instal aplikasi".
+
+**iPhone (Safari):** buka alamat aplikasi, ketuk tombol Bagikan, lalu pilih "Tambahkan ke Layar Utama". Isi data dari ikon di layar utama, bukan dari Safari, karena penyimpanan keduanya terpisah.
+
+## Mencadangkan dan memulihkan
+
+1. Buka Pengaturan, lalu ketuk "Unduh JSON". Simpan file itu di luar HP juga.
+2. Untuk memulihkan, buka Pengaturan atau halaman awal, lalu ketuk "Impor JSON" dan pilih file tadi.
+
+Impor mengganti semua data di HP tersebut. File JSON tidak dikunci dengan sandi. Data bisa hilang jika data situs di browser dihapus atau aplikasi dicopot, jadi cadangkan secara rutin.
+
+## Memakai di HP kedua
+
+Kirim alamat aplikasi dan file JSON, lalu impor file itu di HP kedua. Setelah itu kedua HP punya salinan yang terpisah. Mencatatlah di satu HP saja, supaya riwayatnya tidak berbeda.
+
+WhatsApp bisa ikut mencadangkan file kiriman ke Google Drive atau iCloud. Aktifkan cadangan terenkripsi end-to-end di WhatsApp kedua HP sebelum mengirim file.
+
+## Pengembangan
+
+HTML, CSS, dan JavaScript tanpa framework. Node.js 22 hanya diperlukan untuk pengujian.
+
+```
+npm install
+npx playwright install chromium
+npm start        # http://localhost:4173/catatan-suntik/
+npm test         # aturan data
+npm run e2e      # pengujian di browser
+npm run stamp    # wajib setelah mengubah file aplikasi, sebelum rilis
+```
+
+| Folder | Isi |
+|---|---|
+| `js/model.js` | Aturan data, tanpa kode tampilan |
+| `js/storage.js`, `js/backup.js` | Penyimpanan di HP dan file JSON |
+| `js/view-*.js`, `js/form-injection.js`, `js/popups.js` | Tampilan |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Pemasangan dan pemakaian tanpa internet |
+| `tests/`, `tools/` | Pengujian dan alat rilis |
+
+Jangan menaruh data asli di kode, pengujian, atau commit.

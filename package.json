@@ -5,9 +5,11 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "start": "node tests/server.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "stamp": "node tools/stamp.js"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1"
   }
 }

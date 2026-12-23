@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ageAt, deleteMeasurement, exportJson, growthChange, needsBackup, parseImport, saveMeasurement, summary, validateMeasurement,
-  SITES, addDays, dayStatus, deleteInjection, doseOn, emptyData, injectionsOn, lastUsedBySite,
+  SITES, addDays, dayStatus, deleteInjection, doseOn, emptyData, endPause, injectionsOn, lastUsedBySite,
   localDate, localTime, mustAskDay, parseDecimal, removeDose, removePause, saveInjection,
   setDose, setPause, startOf, validateInjection,
 } from '../js/model.js'
@@ -246,4 +246,11 @@ test('a backup is suggested after 14 days with new entries', () => {
   assert.equal(needsBackup(never, at(14)), false)
   assert.equal(needsBackup(never, at(15)), true)
   assert.equal(needsBackup(base, at(15)), false)
+})
+
+test('ending a pause closes it as of yesterday, or removes it if it began today', () => {
+  const longer = setPause(base, { from: '2026-12-21', to: null, reason: 'x' })
+  assert.deepEqual(endPause(longer, TODAY).settings.pauses, [{ from: '2026-12-21', to: '2026-12-22', reason: 'x' }])
+  assert.deepEqual(endPause(setPause(base, { from: TODAY, to: null, reason: '' }), TODAY).settings.pauses, [])
+  assert.deepEqual(endPause(base, TODAY).settings.pauses, [])
 })

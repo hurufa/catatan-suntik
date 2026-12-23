@@ -1,16 +1,53 @@
-// Purpose: the Hari ini screen: today's status and the button to record an injection.
+// Purpose: the Hari ini screen: today's status, the button to record an injection, and reminders to act on.
 // Run: imported by js/app.js.
-import { dayStatus, localDate } from './model.js'
-import { h } from './dom.js'
-import { longDate } from './text.js'
+import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, pauseOn } from './model.js'
+import { button, h, icon } from './dom.js'
+import { openInjectionForm, openSkipForm } from './form-injection.js'
+import { banner, toast } from './popups.js'
+import { capital, dayMonth, doseText, injectionText, longDate, plainDate, PROBLEM_TEXT, SAVE_ERROR, shortDate } from './text.js'
+
+const problemText = (r) => r.problems.map((p) => PROBLEM_TEXT[p]).join(', ')
+
+function statusCard(ctx, today) {
+  const { data } = ctx
+  const status = dayStatus(data, today, today)
+  const record = button('Catat suntikan', () => openInjectionForm(ctx), 'primary')
+  const skip = button('Lewati hari ini', () => openSkipForm(ctx, { forDate: today }))
+  const pause = pauseOn(data, today)
+  const view = {
+    due: () => ['Belum disuntik', [], [record, skip]],
+    none: () => [`Mulai ${longDate(data.settings.startDate)}`, [], [button('Catat suntikan', () => openInjectionForm(ctx))]],
+    given: () => ['Sudah disuntik', injectionsOn(data, today).flatMap((r) => [
+      injectionText(r), r.problems.length > 0 && `Masalah: ${problemText(r)}`, r.note]),
+    [button('Catat suntikan lagi', () => openInjectionForm(ctx))]],
+    skipped: () => ['Dilewati', [data.records.find((r) => r.forDate === today).note], [button('Catat suntikan', () => openInjectionForm(ctx))]],
+    paused: () => ['Dijeda', [pause.reason, `Sejak ${plainDate(pause.from)}${pause.to ? ` sampai ${plainDate(pause.to)}` : ''}`],
+      [button('Catat suntikan', () => openInjectionForm(ctx)), pause.to === null && button('Akhiri jeda', () => {
+        toast(ctx.update(endPause(ctx.data, today)) ? 'Jeda berakhir' : SAVE_ERROR)
+      })]],
+  }[status]
+  const [title, lines, actions] = view()
+  return h('section', { class: `card status ${status}`, 'data-testid': 'status' },
+    h('h2', {}, icon(status === 'none' ? 'due' : status), title),
+    lines.filter(Boolean).map((line) => h('p', {}, line)),
+    h('div', { class: 'actions' }, actions))
+}
 
 export function render(root, ctx) {
   const today = localDate(ctx.now())
-  const { startDate } = ctx.data.settings
-  const status = dayStatus(ctx.data, today, today)
-  root.append(
+  const yesterday = addDays(today, -1)
+  const last = ctx.data.records.filter((r) => r.status === 'given' && r.forDate !== today)
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).at(-1)
+  const dose = doseOn(ctx.data, today)
+  root.append(...[
     h('h1', { tabindex: '-1' }, 'Hari ini'),
     h('p', { class: 'lead' }, longDate(today)),
-    h('section', { class: 'card' }, status === 'none' ? `Mulai ${longDate(startDate)}` : 'Belum disuntik'),
-  )
+    dayStatus(ctx.data, yesterday, today) === 'missing' && banner(`${capital(dayMonth(yesterday))} belum dicatat.`,
+      button('Catat kemarin', () => openInjectionForm(ctx, { forDate: yesterday })),
+      button('Lewati kemarin', () => openSkipForm(ctx, { forDate: yesterday }))),
+    statusCard(ctx, today),
+    h('dl', { class: 'card facts' },
+      h('dt', {}, 'Sebelumnya'), h('dd', {}, last ? `${shortDate(last.date)}, ${injectionText(last)}` : 'Belum ada'),
+      dose && [h('dt', {}, 'Dosis sekarang'), h('dd', {}, doseText(dose))]),
+  ].filter(Boolean))
 }

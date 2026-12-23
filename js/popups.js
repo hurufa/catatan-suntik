@@ -1,0 +1,82 @@
+// Purpose: the app's popups: bottom sheet with a form, confirmation dialog, toast and banner.
+// They use the browser's own <dialog>, which keeps focus inside and handles Escape and Android Back.
+// Run: imported by the screens in js/.
+import { button, h } from './dom.js'
+
+const LEAVE_MS = 400 // long enough for the closing motion in style.css
+const TOAST_MS = 8000
+
+function show(dialog) {
+  const opener = document.activeElement
+  document.body.append(dialog)
+  dialog.showModal()
+  dialog.addEventListener('close', () => {
+    dialog.inert = true // it stays visible while it leaves, but must not take taps
+    // The button that opened this may be gone after a redraw. Then the page title takes the focus.
+    if (!opener?.isConnected) document.querySelector('main h1')?.focus({ preventScroll: true })
+    setTimeout(() => dialog.remove(), LEAVE_MS)
+  })
+}
+
+let ids = 0
+const titled = (title) => {
+  const id = `title${ids += 1}`
+  return [id, h('h2', { id, tabindex: '-1', autofocus: true }, title)]
+}
+
+// Asks a yes/no question. "Batal" has the focus. Resolves to true only for the confirm button.
+export function confirmDialog({ title, text, confirm, cancel = 'Batal', danger = false }) {
+  return new Promise((resolve) => {
+    const [id, heading] = titled(title)
+    heading.removeAttribute('autofocus')
+    const no = button(cancel, () => dialog.close())
+    no.autofocus = true
+    const yes = button(confirm, () => dialog.close('yes'), danger ? 'danger' : 'primary')
+    const dialog = h('dialog', { class: 'ask', role: 'alertdialog', 'aria-labelledby': id, 'aria-describedby': `${id}-text` },
+      heading, h('p', { id: `${id}-text` }, text), h('div', { class: 'actions' }, no, yes))
+    show(dialog)
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'))
+  })
+}
+
+// Opens a form from the bottom of the screen. onSubmit returns true when the sheet may close.
+// A changed form asks before closing; tapping outside does nothing.
+export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, remove = null }) {
+  const [id, heading] = titled(title)
+  let changed = false
+  async function leave() {
+    const discard = !changed || await confirmDialog({
+      title: 'Buang isian ini?', text: 'Isian yang belum disimpan akan hilang.',
+      confirm: 'Buang isian', cancel: 'Lanjut mengisi', danger: true,
+    })
+    if (discard) dialog.close()
+  }
+  const form = h('form', {
+    novalidate: true,
+    oninput: () => { changed = true },
+    onsubmit: async (event) => {
+      event.preventDefault()
+      if (await onSubmit()) dialog.close()
+    },
+  }, heading, content,
+  h('div', { class: 'actions stay' }, button('Batal', leave), h('button', { type: 'submit', class: 'btn primary' }, submitLabel)),
+  remove && h('div', { class: 'actions' }, button(remove.label, async () => { if (await remove.run()) dialog.close() }, 'danger')))
+  const dialog = h('dialog', {
+    class: 'sheet', 'aria-labelledby': id,
+    oncancel: (event) => { event.preventDefault(); leave() },
+  }, form)
+  show(dialog)
+}
+
+// A short message with an optional "Urungkan". The screen behind it always shows the result too.
+let timer
+export function toast(text, undo = null) {
+  const box = document.querySelector('#toast')
+  const hide = () => { clearTimeout(timer); box.replaceChildren() }
+  hide()
+  box.append(h('div', { class: 'toast' }, h('span', {}, text), undo && button('Urungkan', () => { hide(); undo() }, 'quiet')))
+  timer = setTimeout(hide, TOAST_MS)
+}
+
+export const banner = (text, ...actions) =>
+  h('section', { class: 'card banner' }, h('p', {}, text), h('div', { class: 'actions' }, ...actions))

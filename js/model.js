@@ -71,6 +71,13 @@ export const removePause = (data, from) => withSettings(data, { pauses: without(
 export const pauseOn = (data, date) =>
   data.settings.pauses.find((p) => p.from <= date && date <= (p.to ?? FOREVER)) ?? null
 
+// Ends the open pause as of yesterday, so today counts again. One that began today never happened.
+export function endPause(data, today) {
+  const open = data.settings.pauses.find((p) => p.to === null && p.from <= today)
+  if (!open) return data
+  return open.from === today ? removePause(data, today) : setPause(data, { ...open, to: addDays(today, -1) })
+}
+
 // ---------- injections ----------
 
 export const injectionsOn = (data, date) => data.records.filter((r) => r.status === 'given' && r.forDate === date)

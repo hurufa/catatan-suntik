@@ -1,12 +1,14 @@
 // Purpose: small static server for development and browser tests. It serves the app under
 // /catatan-suntik/, the same path as GitHub Pages.
 // Run: npm start, then open http://localhost:4173/catatan-suntik/
+// Another folder or port: node tests/server.js FOLDER PORT
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
+const root = process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url))
+const port = Number(process.argv[3] ?? 4173)
 const base = '/catatan-suntik/'
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -25,4 +27,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found')
   }
-}).listen(4173, () => console.log(`http://localhost:4173${base}`))
+}).listen(port, () => console.log(`http://localhost:${port}${base}`))

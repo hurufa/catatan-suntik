@@ -1,10 +1,13 @@
 // Purpose: the Hari ini screen: today's status, the button to record an injection, and reminders to act on.
 // Run: imported by js/app.js.
-import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, pauseOn } from './model.js'
+import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, needsBackup, pauseOn } from './model.js'
+import { downloadBackup } from './backup.js'
 import { button, h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { banner, toast } from './popups.js'
 import { capital, dayMonth, doseText, injectionText, longDate, plainDate, problemText, SAVE_ERROR, shortDate } from './text.js'
+
+let backupLater = false // "Nanti" hides the suggestion until the app is opened again
 
 function statusCard(ctx, today) {
   const { data } = ctx
@@ -44,6 +47,9 @@ export function render(root, ctx) {
       button('Catat kemarin', () => openInjectionForm(ctx, { forDate: yesterday })),
       button('Lewati kemarin', () => openSkipForm(ctx, { forDate: yesterday }))),
     statusCard(ctx, today),
+    needsBackup(ctx.data, ctx.now()) && !backupLater && banner('Sudah waktunya mencadangkan data.',
+      button('Unduh JSON', () => downloadBackup(ctx)),
+      button('Nanti', () => { backupLater = true; ctx.redraw() })),
     h('dl', { class: 'card facts' },
       h('dt', {}, 'Sebelumnya'), h('dd', {}, last ? `${shortDate(last.date)}, ${injectionText(last)}` : 'Belum ada'),
       dose && [h('dt', {}, 'Dosis sekarang'), h('dd', {}, doseText(dose))]),

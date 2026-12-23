@@ -8,11 +8,13 @@ import { render as renderToday } from './view-today.js'
 import { render as renderHistory } from './view-history.js'
 import { render as renderSummary } from './view-summary.js'
 import { render as renderGrowth } from './view-growth.js'
+import { render as renderSettings } from './view-settings.js'
 
 const TABS = [
   ['hari-ini', 'Hari ini', 'today', renderToday],
   ['riwayat', 'Riwayat', 'history', renderHistory],
   ['pertumbuhan', 'Pertumbuhan', 'growth', renderGrowth],
+  ['pengaturan', 'Pengaturan', 'settings', renderSettings],
 ]
 const SUMMARY = ['ringkasan', '', '', renderSummary] // opened from Riwayat, so it has no tab of its own
 

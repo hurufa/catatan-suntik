@@ -198,3 +198,11 @@ td:nth-child(-n+3) { white-space: nowrap; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+
+/* Pengaturan */
+.apart { margin-top: 1.5rem; }
+.file { position: relative; display: grid; }
+.file .btn { display: grid; place-items: center; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.file:focus-within .btn { outline: 3px solid var(--primary); outline-offset: 2px; }
+.card .rows { margin-bottom: .75rem; }

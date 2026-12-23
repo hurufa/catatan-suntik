@@ -1,6 +1,7 @@
 // Purpose: the first-open form, and the page shown when saved data cannot be read.
 // Run: imported by js/app.js.
 import { emptyData, localDate, parseDecimal, saveMeasurement, setDose, UNITS } from './model.js'
+import { importControl } from './backup.js'
 import { button, decimalField, download, field, h, showErrors } from './dom.js'
 import { DOSE_ERROR, HEIGHT_ERROR, SAVE_ERROR, WEIGHT_ERROR } from './text.js'
 
@@ -58,6 +59,10 @@ export function renderSetup(root, ctx) {
         h('div', { class: 'pair' }, height, weight)),
       problem,
       h('button', { type: 'submit', class: 'btn primary' }, 'Mulai mencatat')),
+    h('section', { class: 'card apart' },
+      h('h2', {}, 'Sudah punya file JSON?'),
+      h('p', {}, 'Impor file dari HP lain atau dari cadangan.'),
+      importControl(ctx)),
   )
 }
 
@@ -67,5 +72,9 @@ export function renderCorrupt(root, ctx, raw) {
     h('section', { class: 'card' },
       h('p', {}, 'Data masih tersimpan di HP ini dan belum diubah. Unduh dulu sebagai cadangan.'),
       button('Unduh data mentah', () => download(`catatan-suntik-mentah-${localDate(ctx.now())}.txt`, raw, 'text/plain'), 'primary')),
+    h('section', { class: 'card' },
+      h('h2', {}, 'Punya cadangan JSON?'),
+      h('p', {}, 'Impor akan mengganti data yang rusak di HP ini.'),
+      importControl(ctx)),
   )
 }

@@ -13,6 +13,10 @@ Alamat aplikasi: https://hurufa.github.io/catatan-suntik/
 
 **iPhone (Safari):** buka alamat aplikasi, ketuk tombol Bagikan, lalu pilih "Tambahkan ke Layar Utama". Isi data dari ikon di layar utama, bukan dari Safari, karena penyimpanan keduanya terpisah.
 
+## Mode gelap
+
+Aplikasi mengikuti pengaturan HP. Tombol di kanan atas menggantinya, dan pilihannya diingat di HP itu.
+
 ## Mencadangkan dan memulihkan
 
 1. Buka Pengaturan, lalu ketuk "Unduh JSON". Simpan file itu di luar HP juga.

@@ -5,11 +5,11 @@
   <meta charset="utf-8">
   <title>Catatan Suntik</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0ede8">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110">
+  <meta name="theme-color" content="#f0ede8">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
   <meta name="apple-mobile-web-app-title" content="Suntik">
+  <script src="js/theme.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,6 +19,7 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <button type="button" id="theme" aria-label="Mode gelap" aria-pressed="false"></button>
   <main></main>
   <nav aria-label="Menu utama" hidden></nav>
   <div id="toast" role="status"></div>

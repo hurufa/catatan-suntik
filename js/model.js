@@ -140,3 +140,118 @@ export function lastUsedBySite(data) {
   }
   return last
 }
+
+// ---------- height and weight ----------
+
+export function validateMeasurement(input, now) {
+  const errors = []
+  if (!isDate(input.date)) errors.push('date')
+  else if (input.date > localDate(now)) errors.push('future')
+  if (input.heightCm === null && input.weightKg === null) errors.push('empty')
+  if (input.heightCm !== null && !isPositive(input.heightCm)) errors.push('height')
+  if (input.weightKg !== null && !isPositive(input.weightKg)) errors.push('weight')
+  return errors
+}
+
+export function saveMeasurement(data, input, now) {
+  const item = {
+    id: input.id ?? crypto.randomUUID(),
+    date: input.date,
+    heightCm: input.heightCm,
+    weightKg: input.weightKg,
+    note: input.note ?? '',
+    updatedAt: now.toISOString(),
+  }
+  return { ...data, measurements: upsert(data.measurements, item) }
+}
+
+export const deleteMeasurement = (data, id) =>
+  ({ ...data, measurements: data.measurements.filter((m) => m.id !== id) })
+
+const byDate = (a, b) => a.date.localeCompare(b.date)
+export const sortedMeasurements = (data) => [...data.measurements].sort(byDate)
+
+export function growthChange(data) {
+  const change = (key) => {
+    const values = sortedMeasurements(data).map((m) => m[key]).filter((v) => v !== null)
+    return values.length < 2 ? null : Math.round((values.at(-1) - values[0]) * 10) / 10
+  }
+  return { heightCm: change('heightCm'), weightKg: change('weightKg') }
+}
+
+export function ageAt(birthDate, date) {
+  if (!birthDate || date < birthDate) return null
+  const [by, bm, bd] = birthDate.split('-').map(Number)
+  const [y, m, d] = date.split('-').map(Number)
+  const months = (y - by) * 12 + (m - bm) - (d < bd ? 1 : 0)
+  return { years: Math.floor(months / 12), months: months % 12 }
+}
+
+// ---------- doctor's summary ----------
+
+export function summary(data, from, to, today) {
+  const inside = (date) => from <= date && date <= to
+  const count = { given: 0, skipped: 0, paused: 0, missing: 0 }
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const status = dayStatus(data, day, today)
+    if (status in count) count[status] += 1
+  }
+  const records = data.records
+    .filter((r) => inside(r.forDate))
+    .sort((a, b) => `${a.forDate}${a.time ?? ''}`.localeCompare(`${b.forDate}${b.time ?? ''}`))
+  const inForce = data.settings.doses.filter((d) => d.from <= from).slice(-1)
+  return {
+    ...count,
+    withProblems: records.filter((r) => r.problems.length).length,
+    doses: [...inForce, ...data.settings.doses.filter((d) => from < d.from && d.from <= to)],
+    records,
+    measurements: sortedMeasurements(data).filter((m) => inside(m.date)),
+  }
+}
+
+// ---------- JSON file ----------
+
+export function exportJson(data, now) {
+  const stamp = now.toISOString()
+  const out = { ...withSettings(data, { lastBackupAt: stamp }), exportedAt: stamp }
+  return { fileName: `catatan-suntik-${localDate(now)}.json`, text: JSON.stringify(out, null, 2), data: out }
+}
+
+const isText = (v) => typeof v === 'string'
+const isStamp = (v) => isText(v) && !Number.isNaN(Date.parse(v))
+const orNull = (check) => (v) => v === null || check(v)
+const ANY_TIME = new Date(9999, 0, 1) // imported dates are checked for shape, not against this phone's clock
+
+function hasGoodContent(d) {
+  const s = d.settings
+  const uniqueIds = (list) => list.every((x) => isText(x.id) && x.id) && new Set(list.map((x) => x.id)).size === list.length
+  const entries = [...d.records, ...d.measurements]
+  // Rebuilding the pauses one by one makes setPause report any overlap or repeated start.
+  const pauses = s.pauses.reduce((acc, p) => setPause(acc, p), emptyData()).settings.pauses
+  return isText(s.childName) && orNull(isDate)(s.birthDate) && orNull(isDate)(s.startDate) && orNull(isStamp)(s.lastBackupAt)
+    && s.doses.every((x) => isDate(x.from) && isPositive(x.dose) && UNITS.includes(x.unit) && isText(x.reason))
+    && new Set(s.doses.map((x) => x.from)).size === s.doses.length
+    && s.pauses.every((p) => isDate(p.from) && orNull(isDate)(p.to) && isText(p.reason)) && pauses.length === s.pauses.length
+    && uniqueIds(d.records) && uniqueIds(d.measurements)
+    && entries.every((x) => isText(x.note) && isStamp(x.updatedAt))
+    && d.records.every((r) => ['given', 'skipped'].includes(r.status) && Array.isArray(r.problems) && !validateInjection(r, ANY_TIME).length)
+    && d.measurements.every((m) => !validateMeasurement(m, ANY_TIME).length)
+}
+
+export function parseImport(text) {
+  const fail = (error) => ({ ok: false, error })
+  let data
+  try { data = JSON.parse(text) } catch { return fail('json') }
+  if (data?.app !== 'catatan-suntik') return fail('app')
+  if (data.version !== 1) return fail('version')
+  // A missing list or a wrong type makes the checks throw, which also means bad content.
+  try { return hasGoodContent(data) ? { ok: true, data } : fail('content') } catch { return fail('content') }
+}
+
+const BACKUP_DAYS = 14
+export function needsBackup(data, now) {
+  const stamps = [...data.records, ...data.measurements].map((x) => x.updatedAt).sort()
+  const last = data.settings.lastBackupAt
+  if (!stamps.length || (last && stamps.at(-1) <= last)) return false
+  return now - new Date(last ?? stamps[0]) >= BACKUP_DAYS * 86400000
+}

@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ageAt, deleteMeasurement, exportJson, growthChange, needsBackup, parseImport, saveMeasurement, summary, validateMeasurement,
   SITES, addDays, dayStatus, deleteInjection, doseOn, emptyData, injectionsOn, lastUsedBySite,
   localDate, localTime, mustAskDay, parseDecimal, removeDose, removePause, saveInjection,
   setDose, setPause, startOf, validateInjection,
@@ -139,4 +140,110 @@ test('last use per site takes the latest given date', () => {
   data = saveInjection(data, { ...ok, date: '2026-12-21', forDate: '2026-12-21' }, now)
   assert.equal(lastUsedBySite(data)['thigh-left'], '2026-12-22')
   assert.equal(lastUsedBySite(data)['arm-right'], null)
+})
+
+// ---------- measurements, summary, export and import ----------
+
+const measure = (data, date, heightCm, weightKg) => saveMeasurement(data, { date, heightCm, weightKg, note: '' }, now)
+const measured = measure(measure(base, '2026-12-01', 114.5, null), '2026-06-01', 110, 18)
+
+test('growth change compares the earliest and latest values', () => {
+  assert.deepEqual(growthChange(measured), { heightCm: 4.5, weightKg: null })
+  assert.deepEqual(growthChange(base), { heightCm: null, weightKg: null })
+})
+
+test('measurements are checked, edited and deleted', () => {
+  const m = { date: '2026-12-01', heightCm: 110, weightKg: 18 }
+  assert.deepEqual(validateMeasurement(m, now), [])
+  assert.deepEqual(validateMeasurement({ ...m, heightCm: null, weightKg: null }, now), ['empty'])
+  assert.deepEqual(validateMeasurement({ ...m, heightCm: 0 }, now), ['height'])
+  assert.deepEqual(validateMeasurement({ ...m, weightKg: -1 }, now), ['weight'])
+  assert.deepEqual(validateMeasurement({ ...m, date: '2026-12-24' }, now), ['future'])
+  assert.deepEqual(validateMeasurement({ ...m, date: '' }, now), ['date'])
+  const edited = saveMeasurement(measured, { ...measured.measurements[0], heightCm: 115 }, now)
+  assert.equal(edited.measurements.length, 2)
+  assert.equal(edited.measurements[0].heightCm, 115)
+  assert.equal(deleteMeasurement(edited, edited.measurements[0].id).measurements.length, 1)
+})
+
+test('age counts full years and months', () => {
+  assert.deepEqual(ageAt('2019-12-24', '2026-12-23'), { years: 6, months: 11 })
+  assert.deepEqual(ageAt('2019-12-23', '2026-12-23'), { years: 7, months: 0 })
+  assert.equal(ageAt(null, '2026-12-23'), null)
+  assert.equal(ageAt('2027-01-01', '2026-12-23'), null)
+})
+
+test('the summary counts days and lists what happened', () => {
+  // start 14 Dec: 14 given with a leak, 15 skipped, 16 paused, 17 missing
+  let data = withStart('2026-12-14')
+  data = setDose(data, { from: '2026-12-01', dose: 0.7, unit: 'mg', reason: '' })
+  data = saveInjection(data, { ...ok, date: '2026-12-14', forDate: '2026-12-14', problems: ['leak'] }, now)
+  data = saveInjection(data, { forDate: '2026-12-15', status: 'skipped' }, now)
+  data = setPause(data, { from: '2026-12-16', to: '2026-12-16', reason: '' })
+  data = measure(data, '2026-12-15', 110, 18)
+  const s = summary(data, '2026-12-13', '2026-12-17', TODAY)
+  assert.deepEqual([s.given, s.skipped, s.paused, s.missing, s.withProblems], [1, 1, 1, 1, 1])
+  assert.deepEqual(s.records.map((r) => r.forDate), ['2026-12-14', '2026-12-15'])
+  assert.equal(s.measurements.length, 1)
+  assert.deepEqual(s.doses.map((d) => d.from), ['2026-12-01'])
+  assert.deepEqual(summary(data, '2026-12-13', TODAY, TODAY).doses.map((d) => d.from), ['2026-12-01', '2026-12-21'])
+})
+
+const full = setPause(saveInjection(measured, ok, now), { from: '2026-12-22', to: '2026-12-22', reason: 'x' })
+const changedJson = (change) => {
+  const copy = JSON.parse(exportJson(full, now).text)
+  change(copy)
+  return JSON.stringify(copy)
+}
+
+test('export and import give back the same data', () => {
+  const out = exportJson(full, now)
+  assert.equal(out.fileName, 'catatan-suntik-2026-12-23.json')
+  assert.equal(out.data.settings.lastBackupAt, now.toISOString())
+  assert.deepEqual(parseImport(out.text), { ok: true, data: out.data })
+})
+
+test('import refuses other files and newer versions', () => {
+  assert.equal(parseImport('{').error, 'json')
+  assert.equal(parseImport('null').error, 'app')
+  assert.equal(parseImport('{"app":"other"}').error, 'app')
+  assert.equal(parseImport(changedJson((d) => { d.version = 2 })).error, 'version')
+})
+
+test('import refuses a file with any bad value', () => {
+  const bad = {
+    date: (d) => { d.records[0].date = '2026-13-40' },
+    time: (d) => { d.records[0].time = '25:00' },
+    site: (d) => { d.records[0].site = 'nose' },
+    status: (d) => { d.records[0].status = 'maybe' },
+    dose: (d) => { d.records[0].dose = '0.8' },
+    problems: (d) => { d.records[0].problems = null },
+    note: (d) => { d.records[0].note = 5 },
+    recordId: (d) => { delete d.records[0].id },
+    sameId: (d) => { d.records.push(d.records[0]) },
+    updatedAt: (d) => { d.records[0].updatedAt = 'yesterday' },
+    height: (d) => { d.measurements[0].heightCm = 'tall' },
+    noMeasurements: (d) => { delete d.measurements },
+    noSettings: (d) => { delete d.settings },
+    startDate: (d) => { d.settings.startDate = 'soon' },
+    name: (d) => { d.settings.childName = null },
+    doseLog: (d) => { d.settings.doses[0].dose = 0 },
+    overlap: (d) => { d.settings.pauses.push({ from: '2026-12-20', to: null, reason: '' }) },
+  }
+  for (const [name, change] of Object.entries(bad)) {
+    assert.deepEqual(parseImport(changedJson(change)), { ok: false, error: 'content' }, name)
+  }
+})
+
+test('a backup is suggested after 14 days with new entries', () => {
+  const at = (day) => new Date(2026, 11, day, 12, 0)
+  const backedUp = exportJson(saveInjection(base, ok, at(1)), at(1)).data
+  assert.equal(needsBackup(backedUp, at(16)), false) // nothing new
+  const newer = saveInjection(backedUp, ok, at(2))
+  assert.equal(needsBackup(newer, at(14)), false)
+  assert.equal(needsBackup(newer, at(15)), true)
+  const never = saveInjection(base, ok, at(1))
+  assert.equal(needsBackup(never, at(14)), false)
+  assert.equal(needsBackup(never, at(15)), true)
+  assert.equal(needsBackup(base, at(15)), false)
 })

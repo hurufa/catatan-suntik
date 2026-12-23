@@ -1,6 +1,7 @@
 // Purpose: the app's popups: bottom sheet with a form, confirmation dialog, toast and banner.
 // They use the browser's own <dialog>, which keeps focus inside and handles Escape and Android Back.
 // Run: imported by the screens in js/.
+import { t } from './lang.js'
 import { button, h } from './dom.js'
 
 const LEAVE_MS = 250 // long enough for the closing motion in style.css
@@ -27,7 +28,7 @@ const titled = (title) => {
 
 // Asks a yes/no question. "Batal" has the focus. Resolves to true only for the confirm button.
 // extra holds more content; check returns false to keep the dialog open.
-export function confirmDialog({ title, text, confirm, cancel = 'Batal', danger = false, extra = [], check = () => true }) {
+export function confirmDialog({ title, text, confirm, cancel = t('Batal'), danger = false, extra = [], check = () => true }) {
   return new Promise((resolve) => {
     const [id, heading] = titled(title)
     heading.removeAttribute('autofocus')
@@ -43,13 +44,13 @@ export function confirmDialog({ title, text, confirm, cancel = 'Batal', danger =
 
 // Opens a form from the bottom of the screen. onSubmit returns true when the sheet may close.
 // A changed form asks before closing; tapping outside does nothing.
-export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, remove = null }) {
+export function openSheet(title, content, { submitLabel = t('Simpan'), onSubmit, remove = null }) {
   const [id, heading] = titled(title)
   let changed = false
   async function leave() {
     const discard = !changed || await confirmDialog({
-      title: 'Buang isian ini?', text: 'Isian yang belum disimpan akan hilang.',
-      confirm: 'Buang isian', cancel: 'Lanjut mengisi', danger: true,
+      title: t('Buang isian ini?'), text: t('Isian yang belum disimpan akan hilang.'),
+      confirm: t('Buang isian'), cancel: t('Lanjut mengisi'), danger: true,
     })
     if (discard) dialog.close()
   }
@@ -61,7 +62,7 @@ export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, re
       if (await onSubmit()) dialog.close()
     },
   }, heading, content,
-  h('div', { class: 'actions stay' }, button('Batal', leave), h('button', { type: 'submit', class: 'btn primary' }, submitLabel)),
+  h('div', { class: 'actions stay' }, button(t('Batal'), leave), h('button', { type: 'submit', class: 'btn primary' }, submitLabel)),
   remove && h('div', { class: 'actions' }, button(remove.label, async () => { if (await remove.run()) dialog.close() }, 'danger')))
   const dialog = h('dialog', {
     class: 'sheet', 'aria-labelledby': id,
@@ -71,7 +72,7 @@ export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, re
 }
 
 // Shows something to read or pick from, with one button to close it.
-export function openInfo(title, content, close = 'Tutup') {
+export function openInfo(title, content, close = t('Tutup')) {
   const [id, heading] = titled(title)
   const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': id }, heading, content,
     h('div', { class: 'actions stay' }, button(close, () => dialog.close())))
@@ -82,7 +83,7 @@ export function openInfo(title, content, close = 'Tutup') {
 // Lets the person pick one item from a short list.
 export function openList(title, items) {
   const dialog = openInfo(title, h('div', { class: 'stack' },
-    items.map(({ label, run }) => button(label, () => { dialog.close(); run() }))), 'Batal')
+    items.map(({ label, run }) => button(label, () => { dialog.close(); run() }))), t('Batal'))
 }
 
 // A short message with an optional "Urungkan". The screen behind it always shows the result too.
@@ -91,7 +92,7 @@ export function toast(text, undo = null) {
   const box = document.querySelector('#toast')
   const hide = () => { clearTimeout(timer); box.replaceChildren() }
   hide()
-  box.append(h('div', { class: 'toast' }, h('span', {}, text), undo && button('Urungkan', () => { hide(); undo() }, 'quiet')))
+  box.append(h('div', { class: 'toast' }, h('span', {}, text), undo && button(t('Urungkan'), () => { hide(); undo() }, 'quiet')))
   timer = setTimeout(hide, TOAST_MS)
 }
 

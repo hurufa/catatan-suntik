@@ -1,12 +1,13 @@
 // Purpose: the sheets for recording an injection and for skipping a day.
 // Run: imported by view-today.js and view-history.js.
+import { t } from './lang.js'
 import {
   addDays, deleteInjection, doseOn, injectionsOn, isDate, lastUsedBySite, localDate, localTime,
   mustAskDay, parseDecimal, PROBLEMS, saveInjection, SITES, UNITS, validateInjection,
 } from './model.js'
 import { dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
-import { capital, dayMonth, DOSE_ERROR, injectionText, number, PROBLEM_TEXT, shortDate, SITE_TEXT } from './text.js'
+import { capital, dayMonth, doseError, injectionText, number, problemLabel, shortDate, siteText } from './text.js'
 
 // A group of radio buttons or checkboxes with a title and room for an error.
 function choices(title, type, name, options, className = '') {
@@ -30,15 +31,15 @@ function choices(title, type, name, options, className = '') {
 function store(ctx, record, input, failed, text) {
   const id = record.id ?? crypto.randomUUID()
   if (!ctx.update((data) => saveInjection(data, { ...input, id }, ctx.now()), failed)) return false
-  if (record.id) toast('Perubahan tersimpan')
+  if (record.id) toast(t('Perubahan tersimpan'))
   else toast(text, () => ctx.update((data) => deleteInjection(data, id)))
   return true
 }
 
 const removeAction = (ctx, record, title, failed) => record.id && {
-  label: 'Hapus catatan',
+  label: t('Hapus catatan'),
   run: async () => {
-    const yes = await confirmDialog({ title, text: 'Catatan yang dihapus tidak bisa dikembalikan.', confirm: 'Hapus catatan', danger: true })
+    const yes = await confirmDialog({ title, text: t('Catatan yang dihapus tidak bisa dikembalikan.'), confirm: t('Hapus catatan'), danger: true })
     return yes && ctx.update((data) => deleteInjection(data, record.id), failed)
   },
 }
@@ -53,16 +54,16 @@ export function openInjectionForm(ctx, record = {}) {
   const usualDose = (date) => doseOn(ctx.data, date) ?? { dose: null, unit: doses[0]?.unit ?? 'mg' }
   const dose = record.dose ? record : usualDose(record.forDate ?? today)
 
-  const date = field('Tanggal', { type: 'date', max: today, value: record.date ?? record.forDate ?? today })
-  const time = field('Jam', { type: 'time', value: record.time ?? (past ? '' : localTime(now)) })
-  const amount = decimalField('Dosis', dose.dose ?? '')
-  const unit = field('Satuan', { tag: 'select', options: UNITS.map((u) => [u, u]), value: dose.unit })
-  const site = choices('Lokasi', 'radio', 'site', [
-    ...SITES.map((s) => ({ value: s, label: capital(SITE_TEXT[s]), note: last[s] ? `Terakhir ${shortDate(last[s])}` : 'Belum pernah' })),
-    { value: 'unknown', label: 'Tidak ingat' },
+  const date = field(t('Tanggal'), { type: 'date', max: today, value: record.date ?? record.forDate ?? today })
+  const time = field(t('Jam'), { type: 'time', value: record.time ?? (past ? '' : localTime(now)) })
+  const amount = decimalField(t('Dosis'), dose.dose ?? '')
+  const unit = field(t('Satuan'), { tag: 'select', options: UNITS.map((u) => [u, u]), value: dose.unit })
+  const site = choices(t('Lokasi'), 'radio', 'site', [
+    ...SITES.map((s) => ({ value: s, label: capital(siteText(s)), note: last[s] ? t('Terakhir {date}', { date: shortDate(last[s]) }) : t('Belum pernah') })),
+    { value: 'unknown', label: capital(siteText('unknown')) },
   ], 'two')
-  const problems = choices('Masalah, jika ada', 'checkbox', 'problem', PROBLEMS.map((p) => ({ value: p, label: PROBLEM_TEXT[p] })), 'two')
-  const note = field('Catatan', { tag: 'textarea', rows: '2', value: record.note ?? '' })
+  const problems = choices(t('Masalah, jika ada'), 'checkbox', 'problem', PROBLEMS.map((p) => ({ value: p, label: problemLabel(p) })), 'two')
+  const note = field(t('Catatan'), { tag: 'textarea', rows: '2', value: record.note ?? '' })
   const failed = h('p', { class: 'error', role: 'alert' })
   site.choose([record.site])
   problems.choose(record.problems ?? [])
@@ -88,9 +89,9 @@ export function openInjectionForm(ctx, record = {}) {
       picked = false
       day = mustAskDay(ctx.data, given, time.input.value || '12:00') ? null : given
     }
-    dayGroup = choices('Suntikan untuk', 'radio', 'day', options.map((value) => ({
+    dayGroup = choices(t('Suntikan untuk'), 'radio', 'day', options.map((value) => ({
       value,
-      label: value === today ? 'Hari ini' : value === addDays(today, -1) ? 'Kemarin' : capital(dayMonth(value)),
+      label: value === today ? t('Hari ini') : value === addDays(today, -1) ? t('Kemarin') : capital(dayMonth(value)),
       note: value >= addDays(today, -1) ? dayMonth(value) : null,
     })), 'two')
     dayGroup.choose([day])
@@ -111,32 +112,32 @@ export function openInjectionForm(ctx, record = {}) {
     const wrong = validateInjection(input, ctx.now())
     const valid = showErrors([
       [date, dateProblem(date, { required: true })],
-      [time, wrong.includes('date') && isDate(input.date) ? 'Isi jam.' : wrong.includes('future') ? 'Waktu suntikan tidak bisa di masa depan.' : null],
-      ...(dayGroup ? [[dayGroup, wrong.includes('forDate') ? 'Pilih suntikan ini untuk hari apa.' : null]] : []),
-      [amount, wrong.includes('dose') ? DOSE_ERROR : null],
-      [site, wrong.includes('site') ? 'Pilih lokasi suntikan.' : null],
+      [time, wrong.includes('date') && isDate(input.date) ? t('Isi jam.') : wrong.includes('future') ? t('Waktu suntikan tidak bisa di masa depan.') : null],
+      ...(dayGroup ? [[dayGroup, wrong.includes('forDate') ? t('Pilih suntikan ini untuk hari apa.') : null]] : []),
+      [amount, wrong.includes('dose') ? doseError() : null],
+      [site, wrong.includes('site') ? t('Pilih lokasi suntikan.') : null],
     ])
     if (!valid || wrong.length) return false
     ctx.sync() // another open copy may have recorded this day already
     const other = input.forDate !== (record.id && record.forDate) && injectionsOn(ctx.data, input.forDate).find((r) => r.id !== record.id)
     if (other && !await confirmDialog({
-      title: 'Sudah ada suntikan untuk hari ini'.replace('hari ini', input.forDate === today ? 'hari ini' : dayMonth(input.forDate)),
-      text: `Tercatat: ${injectionText(other)}. Simpan suntikan kedua?`,
-      confirm: 'Tetap simpan', danger: true,
+      title: t('Sudah ada suntikan untuk {day}', { day: input.forDate === today ? t('hari ini') : dayMonth(input.forDate) }),
+      text: t('Tercatat: {injection}. Simpan suntikan kedua?', { injection: injectionText(other) }),
+      confirm: t('Tetap simpan'), danger: true,
     })) return false
-    return store(ctx, record, input, failed, 'Suntikan tercatat')
+    return store(ctx, record, input, failed, t('Suntikan tercatat'))
   }
 
-  openSheet(record.id ? 'Ubah suntikan' : 'Catat suntikan',
+  openSheet(record.id ? t('Ubah suntikan') : t('Catat suntikan'),
     [h('div', { class: 'pair' }, date, time), dayBox, site, h('div', { class: 'pair wide-first' }, amount, unit), problems, note, failed],
-    { submitLabel: 'Simpan suntikan', onSubmit, remove: removeAction(ctx, record, 'Hapus suntikan ini?', failed) })
+    { submitLabel: t('Simpan suntikan'), onSubmit, remove: removeAction(ctx, record, t('Hapus suntikan ini?'), failed) })
 }
 
 export function openSkipForm(ctx, record) {
-  const reason = field('Alasan', { tag: 'textarea', rows: '2', value: record.note ?? '' }, 'Boleh dikosongkan.')
+  const reason = field(t('Alasan'), { tag: 'textarea', rows: '2', value: record.note ?? '' }, t('Boleh dikosongkan.'))
   const failed = h('p', { class: 'error', role: 'alert' })
   const onSubmit = () => store(ctx, record,
-    { forDate: record.forDate, status: 'skipped', note: reason.input.value.trim() }, failed, 'Hari dilewati')
-  openSheet(`Lewati ${dayMonth(record.forDate)}`, [reason, failed],
-    { onSubmit, remove: removeAction(ctx, record, 'Hapus tanda dilewati?', failed) })
+    { forDate: record.forDate, status: 'skipped', note: reason.input.value.trim() }, failed, t('Hari dilewati'))
+  openSheet(t('Lewati {day}', { day: dayMonth(record.forDate) }), [reason, failed],
+    { onSubmit, remove: removeAction(ctx, record, t('Hapus tanda dilewati?'), failed) })
 }

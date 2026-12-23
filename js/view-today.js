@@ -1,5 +1,6 @@
 // Purpose: the Hari ini screen: today's status, the button to record an injection, and reminders to act on.
 // Run: imported by js/app.js.
+import { t } from './lang.js'
 import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, needsBackup, pauseOn } from './model.js'
 import { downloadBackup } from './backup.js'
 import { button, h, icon } from './dom.js'
@@ -12,19 +13,21 @@ let backupLater = false // "Nanti" hides the suggestion until the app is opened 
 function statusCard(ctx, today) {
   const { data } = ctx
   const status = dayStatus(data, today, today)
-  const record = button('Catat suntikan', () => openInjectionForm(ctx), 'primary')
-  const skip = button('Lewati hari ini', () => openSkipForm(ctx, { forDate: today }))
+  const record = button(t('Catat suntikan'), () => openInjectionForm(ctx), 'primary')
+  const skip = button(t('Lewati hari ini'), () => openSkipForm(ctx, { forDate: today }))
   const pause = pauseOn(data, today)
   const view = {
-    due: () => ['Belum disuntik', [], [record, skip]],
-    none: () => [`Mulai ${longDate(data.settings.startDate)}`, [], [button('Catat suntikan', () => openInjectionForm(ctx))]],
-    given: () => ['Sudah disuntik', injectionsOn(data, today).flatMap((r) => [
-      injectionText(r), r.problems.length > 0 && `Masalah: ${problemText(r)}`, r.note]),
-    [button('Catat suntikan lagi', () => openInjectionForm(ctx))]],
-    skipped: () => ['Dilewati', [data.records.find((r) => r.forDate === today).note], [button('Catat suntikan', () => openInjectionForm(ctx))]],
-    paused: () => ['Dijeda', [pause.reason, `Sejak ${plainDate(pause.from)}${pause.to ? ` sampai ${plainDate(pause.to)}` : ''}`],
-      [button('Catat suntikan', () => openInjectionForm(ctx)), pause.to === null && button('Akhiri jeda', () => {
-        if (ctx.update((d) => endPause(d, today))) toast('Jeda berakhir')
+    due: () => [t('Belum disuntik'), [], [record, skip]],
+    none: () => [t('Mulai {date}', { date: longDate(data.settings.startDate) }), [], [button(t('Catat suntikan'), () => openInjectionForm(ctx))]],
+    given: () => [t('Sudah disuntik'), injectionsOn(data, today).flatMap((r) => [
+      injectionText(r), r.problems.length > 0 && t('Masalah: {list}', { list: problemText(r) }), r.note]),
+    [button(t('Catat suntikan lagi'), () => openInjectionForm(ctx))]],
+    skipped: () => [t('Dilewati'), [data.records.find((r) => r.forDate === today).note], [button(t('Catat suntikan'), () => openInjectionForm(ctx))]],
+    paused: () => [t('Dijeda'), [pause.reason, pause.to
+      ? t('Sejak {from} sampai {to}', { from: plainDate(pause.from), to: plainDate(pause.to) })
+      : t('Sejak {date}', { date: plainDate(pause.from) })],
+      [button(t('Catat suntikan'), () => openInjectionForm(ctx)), pause.to === null && button(t('Akhiri jeda'), () => {
+        if (ctx.update((d) => endPause(d, today))) toast(t('Jeda berakhir'))
       })]],
   }[status]
   const [title, lines, actions] = view()
@@ -41,17 +44,17 @@ export function render(root, ctx) {
     .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).at(-1)
   const dose = doseOn(ctx.data, today)
   root.append(...[
-    h('h1', { tabindex: '-1' }, 'Hari ini'),
+    h('h1', { tabindex: '-1' }, t('Hari ini')),
     h('p', { class: 'lead' }, longDate(today)),
-    dayStatus(ctx.data, yesterday, today) === 'missing' && banner(`${capital(dayMonth(yesterday))} belum dicatat.`,
-      button('Catat kemarin', () => openInjectionForm(ctx, { forDate: yesterday })),
-      button('Lewati kemarin', () => openSkipForm(ctx, { forDate: yesterday }))),
+    dayStatus(ctx.data, yesterday, today) === 'missing' && banner(t('{day} belum dicatat.', { day: capital(dayMonth(yesterday)) }),
+      button(t('Catat kemarin'), () => openInjectionForm(ctx, { forDate: yesterday })),
+      button(t('Lewati kemarin'), () => openSkipForm(ctx, { forDate: yesterday }))),
     statusCard(ctx, today),
-    needsBackup(ctx.data, ctx.now()) && !backupLater && banner('Sudah waktunya mencadangkan data.',
-      button('Unduh JSON', () => downloadBackup(ctx)),
-      button('Nanti', () => { backupLater = true; ctx.redraw() })),
+    needsBackup(ctx.data, ctx.now()) && !backupLater && banner(t('Sudah waktunya mencadangkan data.'),
+      button(t('Unduh JSON'), () => downloadBackup(ctx)),
+      button(t('Nanti'), () => { backupLater = true; ctx.redraw() })),
     h('dl', { class: 'card facts' },
-      h('dt', {}, 'Sebelumnya'), h('dd', {}, last ? `${shortDate(last.date)}, ${injectionText(last)}` : 'Belum ada'),
-      dose && [h('dt', {}, 'Dosis sekarang'), h('dd', {}, doseText(dose))]),
+      h('dt', {}, t('Sebelumnya')), h('dd', {}, last ? `${shortDate(last.date)}, ${injectionText(last)}` : t('Belum ada')),
+      dose && [h('dt', {}, t('Dosis sekarang')), h('dd', {}, doseText(dose))]),
   ].filter(Boolean))
 }

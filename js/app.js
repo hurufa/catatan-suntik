@@ -3,8 +3,9 @@
 import { localDate, parseImport } from './model.js'
 import { askPersistent, KEY, load, save } from './storage.js'
 import { h, icon } from './dom.js'
+import { lang, setLang, syncLang, t } from './lang.js'
 import { toast } from './popups.js'
-import { CONTENT_ERROR, SAVE_ERROR } from './text.js'
+import { contentError, saveError } from './text.js'
 import { renderCorrupt, renderSetup } from './view-setup.js'
 import { render as renderToday } from './view-today.js'
 import { render as renderHistory } from './view-history.js'
@@ -22,6 +23,7 @@ const SUMMARY = ['ringkasan', '', '', renderSummary] // opened from Riwayat, so 
 
 const main = document.querySelector('main')
 const nav = document.querySelector('nav')
+const languageButton = document.querySelector('#language')
 let saved = load(localStorage)
 let shownDay = null
 
@@ -52,7 +54,7 @@ const ctx = {
     sync()
     if (saved.state === 'empty') return store(data, failed)
     draw()
-    toast('Data yang sudah ada di HP ini dibuka. Isian tadi tidak disimpan.')
+    toast(t('Data yang sudah ada di HP ini dibuka. Isian tadi tidak disimpan.'))
     return true
   },
 }
@@ -70,7 +72,7 @@ function sync() {
 // Saves first and redraws only when saving worked, so nothing on screen is unsaved.
 function store(data, failed) {
   // Data that could not be opened again must never be saved.
-  const problem = !parseImport(JSON.stringify(data)).ok ? CONTENT_ERROR : !save(localStorage, data) ? SAVE_ERROR : null
+  const problem = !parseImport(JSON.stringify(data)).ok ? contentError() : !save(localStorage, data) ? saveError() : null
   if (problem) {
     if (failed) {
       failed.textContent = problem
@@ -89,8 +91,12 @@ function draw() {
   const [id, , , render] = [...TABS, SUMMARY].find(([tab]) => `#${tab}` === location.hash) ?? TABS[0]
   shownDay = localDate(ctx.now())
   nav.hidden = !ready
+  document.documentElement.lang = lang
+  nav.setAttribute('aria-label', t('Menu utama'))
+  document.querySelector('#theme').setAttribute('aria-label', t('Mode gelap'))
+  languageButton.setAttribute('aria-label', t('ID EN, ganti ke bahasa Inggris'))
   nav.replaceChildren(...TABS.map(([tab, label, image]) =>
-    h('a', { href: `#${tab}`, 'aria-current': tab === id ? 'page' : tab === 'riwayat' && id === 'ringkasan' ? 'true' : null }, icon(image), label)))
+    h('a', { href: `#${tab}`, 'aria-current': tab === id ? 'page' : tab === 'riwayat' && id === 'ringkasan' ? 'true' : null }, icon(image), t(label))))
   main.replaceChildren()
   if (saved.state === 'corrupt') renderCorrupt(main, ctx, saved.raw)
   else if (saved.state === 'empty') renderSetup(main, ctx)
@@ -100,9 +106,21 @@ function draw() {
 // Another open copy may have saved, or the day may have changed. An open form is never redrawn.
 function refresh() {
   if (document.querySelector('dialog[open]')) return
-  if (sync() || (saved.state === 'ok' && shownDay !== localDate(ctx.now()))) draw()
+  const newLang = syncLang()
+  if (sync() || newLang || (saved.state === 'ok' && shownDay !== localDate(ctx.now()))) draw()
 }
 
+// Redraws in the other language. What was typed on the page itself, such as the first setup, stays.
+languageButton.addEventListener('click', () => {
+  const typed = () => [...main.querySelectorAll('input:not([type=file]), select')]
+  const values = typed().map((input) => input.value)
+  setLang(lang === 'en' ? 'id' : 'en')
+  draw()
+  typed().forEach((input, i) => {
+    input.value = values[i]
+    input.dispatchEvent(new Event('input')) // the doctor's summary follows its dates
+  })
+})
 addEventListener('hashchange', () => {
   draw()
   scrollTo(0, 0)

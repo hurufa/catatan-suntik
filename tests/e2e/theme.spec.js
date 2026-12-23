@@ -46,9 +46,11 @@ test('the button is on every page, never over the title, and leaves the records 
       const [right, left] = await page.evaluate(() => {
         const range = document.createRange()
         range.selectNodeContents(document.querySelector('main h1'))
-        return [range.getBoundingClientRect().right, document.querySelector('#theme').getBoundingClientRect().left]
+        return [range.getBoundingClientRect().right, document.querySelector('#language').getBoundingClientRect().left]
       })
       expect(right, `${tab} at ${width}`).toBeLessThan(left)
+      const [under, buttons] = await page.evaluate(() => ['main .lead', '#theme'].map((q, i) => document.querySelector(q).getBoundingClientRect()[i ? 'bottom' : 'top']))
+      expect(under, `text under the title, ${tab} at ${width}`).toBeGreaterThanOrEqual(buttons)
       expect(await page.evaluate(() => document.querySelector('main h1').getClientRects()[0].height), `${tab} at ${width}`).toBeLessThan(50)
     }
   }

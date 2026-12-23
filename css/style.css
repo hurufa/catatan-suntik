@@ -31,7 +31,7 @@ main {
 }
 /* Pixel type is for headings only. Doses, times and measurements stay in the mono type, where digits are clear. */
 h1, h2 { margin: 0; font-family: var(--font-pixel); text-transform: uppercase; overflow-wrap: anywhere; }
-h1 { display: flex; gap: .25rem; padding-right: 3.5rem; font-size: clamp(2rem, 9.7vw, 2.5rem); font-weight: 700; line-height: 1; }
+h1 { display: flex; gap: .25rem; min-height: 2.75rem; padding-right: 6.75rem; font-size: clamp(1.5rem, 14.8vw - 1.35rem, 2.5rem); font-weight: 700; line-height: 1; }
 h1:focus { outline: none; }
 h2 { margin-bottom: .75rem; font-size: 1.5rem; font-weight: 400; line-height: 1.1; }
 p { margin: 0 0 .5rem; }
@@ -80,12 +80,15 @@ input[type=date], input[type=time] { padding-inline: .5rem; letter-spacing: -.03
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .pair.wide-first { grid-template-columns: 3fr 2fr; }
 
-/* Light and dark, beside the title of every page */
-#theme {
+/* Language, and light and dark, beside the title of every page */
+#theme, #language {
   position: absolute; top: calc(1.375rem + env(safe-area-inset-top)); right: max(1rem, calc(50% - 16rem)); width: 2.75rem; height: 2.75rem;
   display: grid; place-items: center; padding: 0; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer;
 }
 #theme::before { content: ''; width: 1.5rem; height: 1.5rem; background: currentColor; -webkit-mask: var(--theme-icon); mask: var(--theme-icon); }
+#language { margin-right: 3.25rem; align-items: stretch; justify-items: stretch; font: 700 .75rem/1 var(--font-mono); }
+#language span { display: grid; place-items: center; }
+html[lang=id] #language [lang=id], html[lang=en] #language [lang=en] { background: var(--slab); color: var(--on-ink); }
 #theme:active { background: var(--slab); color: var(--on-ink); }
 
 /* Tabs */
@@ -234,7 +237,7 @@ td:nth-child(-n+3) { white-space: nowrap; }
 @media print {
   :root, :root[data-theme] { --paper: #fff; --ink: #000; --ink-muted: #333; --line-soft: #999; color-scheme: light; }
   @page { margin: 15mm; }
-  nav, #theme, .no-print, #toast, dialog { display: none !important; }
+  nav, #theme, #language, .no-print, #toast, dialog { display: none !important; }
   main { max-width: none; padding: 0; }
   .report { border: 0; margin: 0; padding: 0; }
   .scroll { overflow: visible; }
@@ -244,6 +247,9 @@ td:nth-child(-n+3) { white-space: nowrap; }
 }
 
 /* Install guide */
+/* Grey, so it reads as guidance and not as part of the form. */
+.install { background: var(--line-soft); }
+.install .btn { background: var(--paper); }
 [hidden] { display: none !important; }
 details { border: 2px solid var(--ink); margin-bottom: 1rem; }
 details + details { margin-top: calc(-1rem - 2px); }

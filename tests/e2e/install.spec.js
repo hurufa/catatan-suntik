@@ -80,3 +80,13 @@ test('inside the installed app there is no guide', async ({ page }) => {
   await expect(page.getByLabel('Nama anak')).toBeVisible()
   await expect(card(page)).toHaveCount(0)
 })
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`the guide card has its own color in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    const fill = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(await fill('.install')).toBe(colorScheme === 'light' ? 'rgb(196, 195, 191)' : 'rgb(58, 57, 54)')
+    expect(await fill('form .card')).toBe('rgba(0, 0, 0, 0)')
+  })
+}

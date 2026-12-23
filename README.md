@@ -19,6 +19,10 @@ Petunjuk yang sama ada di halaman pertama dan di Pengaturan.
 
 Aplikasi mengikuti pengaturan HP. Tombol di kanan atas menggantinya, dan pilihannya diingat di HP itu.
 
+## Bahasa
+
+Aplikasi mulai dalam bahasa HP: Inggris jika HP berbahasa Inggris, selain itu Indonesia. Tombol ID/EN di kanan atas menggantinya, dan pilihannya diingat di HP itu. Catatan dan file JSON sama di kedua bahasa. Teks yang diketik sendiri tidak diterjemahkan.
+
 ## Mencadangkan dan memulihkan
 
 1. Buka Pengaturan, lalu ketuk "Unduh JSON". Simpan file itu di luar HP juga.
@@ -53,6 +57,7 @@ npm run stamp    # wajib setelah mengubah file aplikasi, sebelum rilis
 |---|---|
 | `js/model.js` | Aturan data, tanpa kode tampilan |
 | `js/storage.js`, `js/backup.js` | Penyimpanan di HP dan file JSON |
+| `js/lang.js`, `js/en.js`, `js/text.js` | Bahasa. Teks ditulis dalam bahasa Indonesia di dalam `t()`, versi Inggrisnya di `js/en.js` |
 | `js/view-*.js`, `js/form-injection.js`, `js/popups.js` | Tampilan |
 | `css/style.css`, `fonts/` | Tampilan Petak. Font Pixelify Sans dan JetBrains Mono, lisensi SIL OFL 1.1 |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Pemasangan dan pemakaian tanpa internet |

@@ -32,6 +32,9 @@ export const number = (n) => String(n).replace('.', ',')
 export const doseText = ({ dose, unit }) => `${number(dose)} ${unit}`
 export const capital = (text) => text[0].toUpperCase() + text.slice(1)
 export const injectionText = (r) => `${clock(r.time)}, ${doseText(r)}, ${r.site === 'unknown' ? 'lokasi tidak ingat' : SITE_TEXT[r.site]}`
+export const problemText = (r) => r.problems.map((p) => PROBLEM_TEXT[p]).join(', ')
+export const measureText = (m) => [m.heightCm && `${number(m.heightCm)} cm`, m.weightKg && `${number(m.weightKg)} kg`].filter(Boolean).join(', ')
+export const ageText = (age) => (age ? `${age.years} th ${age.months} bln` : '')
 
 export const DOSE_ERROR = 'Isi dosis dengan angka lebih dari 0, misalnya 0,8.'
 export const HEIGHT_ERROR = 'Isi tinggi dengan angka lebih dari 0, misalnya 110,5.'

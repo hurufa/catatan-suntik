@@ -68,6 +68,15 @@ export function openSheet(title, content, { submitLabel = 'Simpan', onSubmit, re
   show(dialog)
 }
 
+// Lets the person pick one item from a short list.
+export function openList(title, items) {
+  const [id, heading] = titled(title)
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': id }, heading,
+    h('div', { class: 'stack' }, items.map(({ label, run }) => button(label, () => { dialog.close(); run() }))),
+    h('div', { class: 'actions stay' }, button('Batal', () => dialog.close())))
+  show(dialog)
+}
+
 // A short message with an optional "Urungkan". The screen behind it always shows the result too.
 let timer
 export function toast(text, undo = null) {

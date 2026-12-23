@@ -4,9 +4,7 @@ import { addDays, dayStatus, doseOn, endPause, injectionsOn, localDate, pauseOn 
 import { button, h, icon } from './dom.js'
 import { openInjectionForm, openSkipForm } from './form-injection.js'
 import { banner, toast } from './popups.js'
-import { capital, dayMonth, doseText, injectionText, longDate, plainDate, PROBLEM_TEXT, SAVE_ERROR, shortDate } from './text.js'
-
-const problemText = (r) => r.problems.map((p) => PROBLEM_TEXT[p]).join(', ')
+import { capital, dayMonth, doseText, injectionText, longDate, plainDate, problemText, SAVE_ERROR, shortDate } from './text.js'
 
 function statusCard(ctx, today) {
   const { data } = ctx

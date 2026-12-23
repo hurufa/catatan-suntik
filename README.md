@@ -7,6 +7,8 @@ Aplikasi ini hanya mencatat. Dosis, jeda, dan suntikan yang terlewat tetap mengi
 
 ## Memasang
 
+Alamat aplikasi: https://hurufa.github.io/catatan-suntik/
+
 **Android (Chrome):** buka alamat aplikasi, ketuk menu tiga titik, lalu pilih "Tambahkan ke layar utama" atau "Instal aplikasi".
 
 **iPhone (Safari):** buka alamat aplikasi, ketuk tombol Bagikan, lalu pilih "Tambahkan ke Layar Utama". Isi data dari ikon di layar utama, bukan dari Safari, karena penyimpanan keduanya terpisah.

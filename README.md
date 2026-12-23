@@ -24,6 +24,10 @@ Aplikasi mengikuti pengaturan HP. Tombol di kanan atas menggantinya, dan pilihan
 
 Impor mengganti semua data di HP tersebut. File JSON tidak dikunci dengan sandi. Data bisa hilang jika data situs di browser dihapus atau aplikasi dicopot, jadi cadangkan secara rutin.
 
+## Menghapus semua data
+
+Buka Pengaturan, ketuk "Hapus semua data" di bagian bawah, lalu ketik HAPUS. Aplikasi kembali kosong seperti baru dipasang.
+
 ## Memakai di HP kedua
 
 Kirim alamat aplikasi dan file JSON, lalu impor file itu di HP kedua. Setelah itu kedua HP punya salinan yang terpisah. Mencatatlah di satu HP saja, supaya riwayatnya tidak berbeda.

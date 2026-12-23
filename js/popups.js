@@ -26,15 +26,16 @@ const titled = (title) => {
 }
 
 // Asks a yes/no question. "Batal" has the focus. Resolves to true only for the confirm button.
-export function confirmDialog({ title, text, confirm, cancel = 'Batal', danger = false }) {
+// extra holds more content; check returns false to keep the dialog open.
+export function confirmDialog({ title, text, confirm, cancel = 'Batal', danger = false, extra = [], check = () => true }) {
   return new Promise((resolve) => {
     const [id, heading] = titled(title)
     heading.removeAttribute('autofocus')
     const no = button(cancel, () => dialog.close())
     no.autofocus = true
-    const yes = button(confirm, () => dialog.close('yes'), danger ? 'danger' : 'primary')
+    const yes = button(confirm, () => { if (check()) dialog.close('yes') }, danger ? 'danger' : 'primary')
     const dialog = h('dialog', { class: 'ask', role: 'alertdialog', 'aria-labelledby': id, 'aria-describedby': `${id}-text` },
-      heading, h('p', { id: `${id}-text` }, text), h('div', { class: 'actions' }, no, yes))
+      heading, h('p', { id: `${id}-text` }, text), extra, h('div', { class: 'actions' }, no, yes))
     show(dialog)
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'))
   })

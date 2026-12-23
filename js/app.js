@@ -39,6 +39,14 @@ const ctx = {
   },
   // Puts imported data in place of everything on this phone.
   replace: (data, failed) => store(data, failed),
+  // Removes every record and setting from this phone. The light or dark choice stays.
+  erase() {
+    localStorage.removeItem(KEY)
+    saved = load(localStorage)
+    history.replaceState(null, '', '#hari-ini')
+    draw()
+    scrollTo(0, 0)
+  },
   // Saves the first setup, unless another open copy of the app was set up in the meantime.
   create(data, failed) {
     sync()
@@ -100,7 +108,11 @@ addEventListener('hashchange', () => {
   scrollTo(0, 0)
   main.querySelector('h1')?.focus()
 })
-addEventListener('storage', refresh)
+addEventListener('storage', (event) => {
+  // Erased in another open copy: start over here too, or this copy would save the old records again.
+  if (event.newValue === null && [KEY, null].includes(event.key)) location.reload()
+  else refresh()
+})
 addEventListener('popupclosed', refresh)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
 setInterval(refresh, 60000)

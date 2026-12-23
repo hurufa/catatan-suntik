@@ -17,10 +17,12 @@ export function downloadBackup(ctx) {
   download(out.fileName, out.text)
   // The file is already on its way, so a failure here is only about the backup date.
   const saved = ctx.update((data) => ({ ...data, exportedAt: out.data.exportedAt, settings: { ...data.settings, lastBackupAt: out.data.settings.lastBackupAt } }), h('p'))
-  toast(saved ? 'JSON diunduh' : 'JSON diunduh, tetapi tanggal cadangan belum tersimpan.')
+  const message = saved ? 'JSON diunduh' : 'JSON diunduh, tetapi tanggal cadangan belum tersimpan.'
+  toast(message)
+  return message
 }
 
-const counts = (data) => `${data.records.length} catatan suntikan, ${data.measurements.length} pengukuran.`
+export const counts = (data) => `${data.records.length} catatan suntikan, ${data.measurements.length} pengukuran.`
 
 export function importControl(ctx) {
   const error = h('p', { class: 'error', role: 'alert' })

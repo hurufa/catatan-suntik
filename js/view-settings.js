@@ -1,7 +1,7 @@
 // Purpose: the Pengaturan screen: profile, dose log, pauses, and the JSON file.
 // Run: imported by js/app.js.
 import { isPositive, localDate, parseDecimal, removeDose, removePause, setDose, setPause, UNITS } from './model.js'
-import { downloadBackup, importControl } from './backup.js'
+import { counts, downloadBackup, importControl } from './backup.js'
 import { button, dateProblem, decimalField, field, h, showErrors } from './dom.js'
 import { confirmDialog, openSheet, toast } from './popups.js'
 import { DOSE_ERROR, doseText, plainDate, shortDate } from './text.js'
@@ -94,6 +94,22 @@ function openProfile(ctx) {
   })
 }
 
+async function eraseAll(ctx) {
+  ctx.sync()
+  const word = field('Ketik HAPUS', { autocomplete: 'off', autocapitalize: 'characters' })
+  const done = h('p', { role: 'status' })
+  const yes = await confirmDialog({
+    title: 'Hapus semua data?',
+    text: `Di HP ini: ${counts(ctx.data)} Profil, dosis, dan jeda ikut terhapus. Data yang dihapus tidak bisa dikembalikan tanpa file JSON.`,
+    extra: [h('div', { class: 'actions gap' }, button('Unduh JSON', () => { done.textContent = `${downloadBackup(ctx).replace(/\.$/, '')}.` })), done, word],
+    check: () => showErrors([[word, word.input.value.trim().toUpperCase() === 'HAPUS' ? null : 'Ketik HAPUS untuk melanjutkan.']]),
+    confirm: 'Hapus semua data', danger: true,
+  })
+  if (!yes) return
+  ctx.erase()
+  toast('Semua data dihapus')
+}
+
 const rows = (label, items) => h('ul', { class: 'rows', 'aria-label': label }, items.map(([title, detail, open]) =>
   h('li', {}, h('button', { type: 'button', class: 'row', onclick: open }, h('strong', {}, title), detail && h('span', {}, detail)))))
 
@@ -127,5 +143,9 @@ export function render(root, ctx) {
         h('dt', {}, 'Tanggal mulai'), h('dd', {}, startDate ? plainDate(startDate) : 'Belum diisi'),
         h('dt', {}, 'Tanggal lahir'), h('dd', {}, birthDate ? plainDate(birthDate) : 'Belum diisi')),
       button('Ubah profil', () => openProfile(ctx))),
+    h('section', { class: 'card apart' },
+      h('h2', {}, 'Hapus data'),
+      h('p', {}, 'Mengosongkan aplikasi di HP ini. File JSON yang sudah diunduh tidak ikut terhapus.'),
+      button('Hapus semua data', () => eraseAll(ctx))),
   )
 }

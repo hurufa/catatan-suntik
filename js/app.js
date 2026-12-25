@@ -4,7 +4,7 @@ import { localDate, parseImport } from './model.js'
 import { askPersistent, KEY, load, save } from './storage.js'
 import { h, icon } from './dom.js'
 import { lang, setLang, syncLang, t } from './lang.js'
-import { toast } from './popups.js'
+import { toast, updateNotice } from './popups.js'
 import { contentError, saveError } from './text.js'
 import { renderCorrupt, renderSetup } from './view-setup.js'
 import { render as renderToday } from './view-today.js'
@@ -26,6 +26,7 @@ const nav = document.querySelector('nav')
 const languageButton = document.querySelector('#language')
 let saved = load(localStorage)
 let shownDay = null
+let newVersion = false // downloaded and waiting for a reload
 
 const ctx = {
   get data() { return saved.data },
@@ -101,6 +102,7 @@ function draw() {
   if (saved.state === 'corrupt') renderCorrupt(main, ctx, saved.raw)
   else if (saved.state === 'empty') renderSetup(main, ctx)
   else render(main, ctx)
+  updateNotice(newVersion && saved.state !== 'empty') // a reload would lose the first setup
 }
 
 // Another open copy may have saved, or the day may have changed. An open form is never redrawn.
@@ -136,4 +138,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 setInterval(refresh, 60000)
 draw()
 if (saved.state === 'ok') askPersistent()
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')
+if ('serviceWorker' in navigator) startUpdates()
+
+// The browser looks for a new version when the app is opened. A phone mostly brings it back from the background
+// instead, so the app looks then too.
+function startUpdates() {
+  const worker = navigator.serviceWorker
+  let installed = Boolean(worker.controller) // the very first version is not an update
+  worker.addEventListener('controllerchange', () => {
+    newVersion = installed
+    installed = true
+    updateNotice(newVersion && saved.state !== 'empty')
+  })
+  worker.register('sw.js').then((registration) => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) registration.update().catch(() => { /* no connection: next time */ })
+    })
+  })
+}

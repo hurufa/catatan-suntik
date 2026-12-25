@@ -91,10 +91,17 @@ export function openList(title, items) {
 let timer
 export function toast(text, undo = null) {
   const box = document.querySelector('#toast')
-  const hide = () => { clearTimeout(timer); box.replaceChildren() }
+  const hide = () => { clearTimeout(timer); box.querySelector('.toast:not(.update)')?.remove() }
   hide()
   box.append(h('div', { class: 'toast' }, h('span', {}, text), undo && button(t('Urungkan'), () => { hide(); undo() }, 'quiet')))
   timer = setTimeout(hide, TOAST_MS)
+}
+
+// Says that a new version is ready. It stays until the tap, because a reload by itself could lose what is being typed.
+export function updateNotice(ready) {
+  const box = document.querySelector('#toast')
+  box.querySelector('.update')?.remove()
+  if (ready) box.append(h('div', { class: 'toast update' }, h('span', {}, t('Versi baru sudah siap.')), button(t('Muat ulang'), () => location.reload(), 'quiet')))
 }
 
 export const banner = (text, ...actions) =>

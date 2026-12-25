@@ -176,11 +176,13 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .actions.stay .btn { min-height: 3.5rem; border-radius: 28px; }
 .ask { width: calc(100% - 3rem); max-width: 24rem; border-radius: 28px; background: var(--surface-container-high); box-shadow: var(--elevation-3); }
 .ask .actions { margin-top: 1.5rem; }
-#toast { position: fixed; inset: auto 1rem calc(5.25rem + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+#toast { gap: .5rem; position: fixed; inset: auto 1rem calc(5.25rem + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
 .toast {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; max-width: 32rem; padding: .25rem .5rem .25rem 1rem;
   min-height: 3.5rem; border-radius: 4px; background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--elevation-3); pointer-events: auto;
 }
+body:has(.toast.update) main { padding-bottom: calc(11rem + env(safe-area-inset-bottom)); } /* the notice stays, so the end of the page must clear it */
+.toast .btn { flex: none; }
 .toast :focus-visible { outline-color: currentColor; }
 @starting-style { .sheet[open] { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {

@@ -277,4 +277,6 @@ export const EN = {
   'Nyalakan "Buka sebagai App Web", lalu ketuk "Tambah".': 'Turn on "Open as Web App", then tap "Add".',
   'Buka Suntik dari layar utama, baru isi data.': 'Open Suntik from the home screen, and only then enter data.',
   'Data di Safari tidak ikut pindah ke aplikasi. Jika sudah mengisi data di Safari, unduh JSON di Pengaturan, lalu impor di aplikasi.': 'Data in Safari does not move to the app. If you already entered data in Safari, download the JSON in Settings, then import it in the app.',
+  'Versi baru sudah siap.': 'A new version is ready.',
+  'Muat ulang': 'Reload',
 }

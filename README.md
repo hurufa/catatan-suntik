@@ -65,7 +65,7 @@ npm run stamp    # wajib setelah mengubah file aplikasi, sebelum rilis
 | `js/storage.js`, `js/backup.js` | Penyimpanan di HP dan file JSON |
 | `js/lang.js`, `js/en.js`, `js/text.js` | Bahasa. Teks ditulis dalam bahasa Indonesia di dalam `t()`, versi Inggrisnya di `js/en.js` |
 | `js/view-*.js`, `js/form-injection.js`, `js/popups.js` | Tampilan |
-| `css/style.css`, `fonts/` | Tampilan Petak. Font Pixelify Sans dan JetBrains Mono, lisensi SIL OFL 1.1 |
+| `css/style.css`, `fonts/` | Tampilan M3 Expressive (Material 3 Expressive). Font Google Sans Flex, lisensi SIL OFL 1.1. Ikon Material Symbols (di `js/dom.js` dan `css/style.css`), lisensi Apache 2.0 |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Pemasangan dan pemakaian tanpa internet |
 | `tests/`, `tools/` | Pengujian dan alat rilis |
 

@@ -96,7 +96,7 @@ function draw() {
   document.querySelector('#theme').setAttribute('aria-label', t('Mode gelap'))
   languageButton.setAttribute('aria-label', t('ID EN, ganti ke bahasa Inggris'))
   nav.replaceChildren(...TABS.map(([tab, label, image]) =>
-    h('a', { href: `#${tab}`, 'aria-current': tab === id ? 'page' : tab === 'riwayat' && id === 'ringkasan' ? 'true' : null }, icon(image), t(label))))
+    h('a', { href: `#${tab}`, 'aria-current': tab === id ? 'page' : tab === 'riwayat' && id === 'ringkasan' ? 'true' : null }, icon(tab === id || (tab === 'riwayat' && id === 'ringkasan') ? `${image}-on` : image), t(label))))
   main.replaceChildren()
   if (saved.state === 'corrupt') renderCorrupt(main, ctx, saved.raw)
   else if (saved.state === 'empty') renderSetup(main, ctx)

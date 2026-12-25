@@ -40,6 +40,7 @@ test('a time outside asks first, can still be saved as it was, and is marked', a
   await expect(row).toContainText('Di luar jam suntik (19.00 sampai 21.00)')
   await expect(page.getByRole('button', { name: /Selasa, 22 Desember 2026/ })).not.toContainText('Di luar jam')
   await row.click() // a note can be added without being asked about the time again
+  await expect(page.locator('dialog')).toHaveCount(1) // the sheet before it has left
   await page.getByLabel('Catatan', { exact: true }).fill('terlambat')
   await page.getByRole('button', { name: 'Simpan suntikan' }).click()
   await expect.poll(async () => (await stored(page)).records.at(-1).note).toBe('terlambat')

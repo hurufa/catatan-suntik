@@ -10,7 +10,7 @@
 
   const show = (theme) => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#111110' : '#f0ede8'
+    document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#182327' : '#f9f9f8'
     document.querySelector('#theme')?.setAttribute('aria-pressed', String(theme === 'dark'))
   }
   const refresh = () => show(['light', 'dark'].includes(saved()) ? saved() : inPhone())

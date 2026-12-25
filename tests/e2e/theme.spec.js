@@ -5,8 +5,8 @@ import { given, KEY, open, sample } from './helpers.js'
 
 const toggle = (page) => page.getByRole('button', { name: 'Mode gelap' })
 const ground = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-const LIGHT = 'rgb(240, 237, 232)'
-const DARK = 'rgb(17, 17, 16)'
+const LIGHT = 'rgb(249, 249, 248)'
+const DARK = 'rgb(24, 35, 39)'
 
 test('the phone setting is followed until the button is tapped, then the choice stays', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -17,7 +17,7 @@ test('the phone setting is followed until the button is tapped, then the choice 
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
   await toggle(page).click()
   expect(await ground(page)).toBe(LIGHT)
-  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#f0ede8')
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#f9f9f8')
   await page.reload()
   expect(await ground(page)).toBe(LIGHT)
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')

@@ -24,7 +24,7 @@ test('after one visit the app opens offline', async ({ page, context }) => {
     await document.fonts.ready
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('"', ''))
   })
-  expect(fonts).toEqual(expect.arrayContaining(['Pixelify Sans', 'JetBrains Mono']))
+  expect(fonts).toEqual(['Google Sans Flex'])
 })
 
 test('the manifest and its icons load', async ({ page, request }) => {

@@ -33,8 +33,8 @@ function statusCard(ctx, today) {
   }[status]
   const [title, lines, actions] = view()
   return h('section', { class: `card status ${status}`, 'data-testid': 'status' },
-    h('div', {}, h('h2', {}, icon(status === 'none' ? 'due' : status), title), lines.filter(Boolean).map((line) => h('p', {}, line))),
-    h('span', { class: 'halftone', 'aria-hidden': 'true' }),
+    h('div', {}, h('h2', {}, title), lines.filter(Boolean).map((line) => h('p', {}, line))),
+    h('span', { class: 'shape', 'aria-hidden': 'true' }, icon({ none: 'due', due: 'today-on' }[status] ?? status)),
     h('div', { class: 'actions' }, actions))
 }
 

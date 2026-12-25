@@ -86,7 +86,7 @@ for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme })
     await open(page)
     const fill = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(await fill('.install')).toBe(colorScheme === 'light' ? 'rgb(196, 195, 191)' : 'rgb(58, 57, 54)')
-    expect(await fill('form .card')).toBe('rgba(0, 0, 0, 0)')
+    expect(await fill('.install')).toBe(colorScheme === 'light' ? 'rgb(157, 190, 184)' : 'rgb(60, 94, 107)')
+    expect(await fill('form .card')).toBe(colorScheme === 'light' ? 'rgb(230, 236, 234)' : 'rgb(34, 48, 54)')
   })
 }
